@@ -1,5 +1,12 @@
 # Changelog
 
+## [Milestone 4] - Domain Layer Architecture & Business Logic
+- Created pure Kotlin Domain models (`User`, `Project`, `Task`) decoupled from Room entities and Retrofit DTOs.
+- Defined Domain Repository Abstraction interfaces (`AuthRepository`, `ProjectRepository`, `TaskRepository`).
+- Implemented extension mapper functions (`EntityMappers.kt`) converting database entities to domain models.
+- Created business Use Cases (`AuthenticateUserUseCase`, `GetProjectsUseCase`, `CreateProjectUseCase`, `GetTasksForProjectUseCase`, `CreateTaskUseCase`, `UpdateTaskStatusUseCase`) with strict input validation.
+- Created Use Case unit tests using `MockK` and `Turbine` verifying input validation and repository delegation (13 total unit tests passing).
+
 ## [Milestone 3] - Room Database & Local Persistence
 - Created Room Entities (`UserEntity`, `ProjectEntity`, `TaskEntity`) with SQLite table schemas, foreign key CASCADE relations, and indexes.
 - Created `ProjectWithTasks` 1-to-many relation model using `@Embedded` and `@Relation`.
