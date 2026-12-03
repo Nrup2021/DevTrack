@@ -1,5 +1,14 @@
 # Changelog
 
+## [Milestone 3] - Room Database & Local Persistence
+- Created Room Entities (`UserEntity`, `ProjectEntity`, `TaskEntity`) with SQLite table schemas, foreign key CASCADE relations, and indexes.
+- Created `ProjectWithTasks` 1-to-many relation model using `@Embedded` and `@Relation`.
+- Implemented Room `@TypeConverters` (`Converters.kt`) for `TaskPriority`, `TaskStatus`, and `ProjectStatus` enums.
+- Implemented DAOs (`UserDao`, `ProjectDao`, `TaskDao`) with reactive `Flow` queries and suspend mutation functions.
+- Updated `DevTrackDatabase` to version 1 with Room versioning strategy.
+- Created Hilt `DatabaseModule` providing `@Singleton` database and DAO instances.
+- Added 6 in-memory Room instrumentation DAO tests (`UserDaoTest`, `ProjectDaoTest`, `TaskDaoTest`) verifying reactive `Flow` queries and CASCADE parent-child deletion on real SQLite engine.
+
 ## [Milestone 2] - Application Architecture & Design System
 - Built Material Design 3 theme system (`Color.kt`, `Type.kt`, `Shape.kt`, `Theme.kt`).
 - Created reusable UI components (`DevTrackTopAppBar`, `DevTrackNavigationBar`).

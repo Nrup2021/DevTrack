@@ -1,19 +1,19 @@
 # AI Agent Handoff Document
 
 ## Current Status
-- **Completed Milestone**: Milestone 2 — Application Architecture & Theme.
+- **Completed Milestone**: Milestone 3 — Room Database & Local Persistence.
 - **Current Git Branch**: `main`
-- **Build Status**: `:app:assembleDebug` passing cleanly. Unit tests passing cleanly (6 tests).
+- **Build Status**: `:app:assembleDebug` passing cleanly. Unit tests passing cleanly (6 tests). Connected Android DAO tests passing cleanly (7 tests on emulator).
 
 ## Key Files Created/Modified
-- `core/designsystem/theme/`: Material 3 `Color.kt`, `Type.kt`, `Shape.kt`, `Theme.kt`.
-- `core/designsystem/component/`: `DevTrackTopAppBar.kt`, `DevTrackNavigationBar.kt`.
-- `core/common/dispatcher/`: `DispatcherProvider.kt`, `DefaultDispatcherProvider.kt`.
-- `core/common/network/`: `NetworkResult.kt`.
-- `core/navigation/`: `Screen.kt`, `DevTrackNavHost.kt`.
-- `di/AppModule.kt`: Bound `DispatcherProvider`.
-- `feature/main/AppScaffold.kt`: Application scaffold containing TopAppBar and Bottom Navigation bar.
-- `feature/*/ui/`: Screen placeholders (`LoginScreen`, `DashboardScreen`, `ProjectListScreen`, `TaskListScreen`, `SettingsScreen`).
+- `domain/model/`: `TaskPriority.kt`, `TaskStatus.kt`, `ProjectStatus.kt`.
+- `core/database/entity/`: `UserEntity.kt`, `ProjectEntity.kt`, `TaskEntity.kt`.
+- `core/database/model/`: `ProjectWithTasks.kt`.
+- `core/database/converter/`: `Converters.kt`.
+- `core/database/dao/`: `UserDao.kt`, `ProjectDao.kt`, `TaskDao.kt`.
+- `core/database/`: `DevTrackDatabase.kt`.
+- `di/DatabaseModule.kt`: Room database and DAOs Hilt provider.
+- `src/androidTest/.../core/database/`: `UserDaoTest.kt`, `ProjectDaoTest.kt`, `TaskDaoTest.kt`.
 
 ## Next Task
-- Proceed to Milestone 3 — Room Database (Entities, DAOs, RoomDatabase, Converters, Room Migrations, Room In-Memory Unit Tests).
+- Proceed to Milestone 4 — Domain Layer (Pure Kotlin domain models `User`, `Project`, `Task`, repository interfaces `AuthRepository`, `ProjectRepository`, `TaskRepository`, domain Use Cases `GetProjectsUseCase`, `CreateTaskUseCase`, `AuthenticateUserUseCase`, domain unit tests).
