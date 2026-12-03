@@ -4,18 +4,19 @@ import android.os.Bundle
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
-import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.padding
-import androidx.compose.material3.Scaffold
-import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.ui.Alignment
-import androidx.compose.ui.Modifier
 import androidx.compose.ui.tooling.preview.Preview
 import com.nrup.devtrack.core.designsystem.theme.DevTrackTheme
+import com.nrup.devtrack.feature.main.AppScaffold
 import dagger.hilt.android.AndroidEntryPoint
 
+/**
+ * Main Activity entry point for DevTrack application.
+ *
+ * Architecture Notes:
+ * - Annotated with [@AndroidEntryPoint] to allow Hilt dependency injection into Activity scope.
+ * - Single Activity Architecture using Jetpack Compose with edge-to-edge window insets enabled.
+ */
 @AndroidEntryPoint
 class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -23,30 +24,16 @@ class MainActivity : ComponentActivity() {
         enableEdgeToEdge()
         setContent {
             DevTrackTheme {
-                Scaffold(modifier = Modifier.fillMaxSize()) { innerPadding ->
-                    DevTrackMainContent(
-                        modifier = Modifier.padding(innerPadding)
-                    )
-                }
+                AppScaffold()
             }
         }
     }
 }
 
-@Composable
-fun DevTrackMainContent(modifier: Modifier = Modifier) {
-    Box(
-        modifier = modifier.fillMaxSize(),
-        contentAlignment = Alignment.Center
-    ) {
-        Text(text = "Welcome to DevTrack")
-    }
-}
-
 @Preview(showBackground = true)
 @Composable
-fun DevTrackMainContentPreview() {
+fun AppScaffoldPreview() {
     DevTrackTheme {
-        DevTrackMainContent()
+        AppScaffold()
     }
 }
