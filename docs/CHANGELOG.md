@@ -1,5 +1,10 @@
 # Changelog
 
+## [Milestone 11] - Advanced Compose & Reactive UI Filtering
+- Implemented reusable state components (`EmptyStateComponent`, `ErrorBannerComponent`).
+- Added real-time search query state (`_searchQuery`) and `combine` flow operators in `ProjectViewModel` for instant project name/description filtering.
+- Implemented Material 3 search bar/outlined text field in `ProjectListScreen`.
+
 ## [Milestone 10] - WorkManager Background Synchronization
 - Implemented `SyncWorker` (CoroutineWorker) annotated with `@HiltWorker` for background synchronization of unsynced local Room entities with remote REST API data sources.
 - Implemented `SyncScheduler` to enqueue periodic background sync work with strict network constraints (`NetworkType.CONNECTED`) and battery criteria.

@@ -1,13 +1,10 @@
 # AI & Android Skills Learning Log
 
 ## Applied Skills Log
-- **WorkManager Hilt Integration**:
-  - Implemented `@HiltWorker` and `@AssistedInject` on `SyncWorker` to enable constructor injection of repositories into background workers.
-  - Configured `DevTrackApplication` to implement `Configuration.Provider` and supply `HiltWorkerFactory` to WorkManager.
-  - Enqueued periodic sync via `WorkManager.enqueueUniquePeriodicWork` with `NetworkType.CONNECTED` constraints.
-
-- **Jetpack Compose Lists & StateFlow**:
-  - Implemented reactive `LazyColumn` rendering and offline-first viewmodels.
+- **Reactive Flow Combination (`combine`)**:
+  - Combined `GetProjectsUseCase()` Flow with `MutableStateFlow<String>` search query state to filter items instantly in ViewModels without re-querying Room database.
+- **Reusable Compose Components**:
+  - Standardized UI state representations with `EmptyStateComponent` and `ErrorBannerComponent`.
 
 ## Gemini Agent Mode Workflow Insights
-- Ensuring `@Inject lateinit var` properties in Hilt application classes rather than `val` prevents KSP compilation errors (`@Inject fields may not be final`).
+- Combining `combine` operator with `stateIn` on ViewModels provides high-performance reactive search filtering directly in state streams.
