@@ -1,5 +1,15 @@
 # Changelog
 
+## [Milestone 5] - Networking Layer & REST API Integration
+- Created Network DTOs (`UserDto`, `ProjectDto`, `TaskDto`, `LoginRequestDto`, `AuthResponseDto`) annotated with `@Serializable`.
+- Implemented Retrofit API Service interfaces (`AuthApiService`, `ProjectApiService`, `TaskApiService`).
+- Implemented OkHttp `AuthInterceptor` for automatic Bearer token injection.
+- Created `safeApiCall` coroutine utility wrapping Retrofit requests with exception handling (`HttpException`, `IOException`) and mapping errors to domain `Result`.
+- Created Remote Data Sources (`AuthRemoteDataSource`, `ProjectRemoteDataSource`, `TaskRemoteDataSource`).
+- Created DTO-to-Entity/Domain mappers (`DtoMappers.kt`).
+- Configured Hilt `NetworkModule` providing `Json`, `OkHttpClient`, `Retrofit`, and API service instances.
+- Added `SafeApiCallTest` unit tests verifying success, HttpException, and IOException network handling (16 total unit tests passing).
+
 ## [Milestone 4] - Domain Layer Architecture & Business Logic
 - Created pure Kotlin Domain models (`User`, `Project`, `Task`) decoupled from Room entities and Retrofit DTOs.
 - Defined Domain Repository Abstraction interfaces (`AuthRepository`, `ProjectRepository`, `TaskRepository`).

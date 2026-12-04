@@ -1,16 +1,19 @@
 # AI Agent Handoff Document
 
 ## Current Status
-- **Completed Milestone**: Milestone 4 — Domain Layer Architecture & Business Logic.
+- **Completed Milestone**: Milestone 5 — Networking Layer & REST API Integration.
 - **Current Git Branch**: `main`
-- **Build Status**: `:app:assembleDebug` passing cleanly. Unit tests passing cleanly (13 tests). Connected Android DAO tests passing cleanly (7 tests on emulator).
+- **Build Status**: `:app:assembleDebug` passing cleanly. Unit tests passing cleanly (16 tests).
 
 ## Key Files Created/Modified
-- `domain/model/`: `User.kt`, `Project.kt`, `Task.kt`, `TaskPriority.kt`, `TaskStatus.kt`, `ProjectStatus.kt`.
-- `domain/repository/`: `AuthRepository.kt`, `ProjectRepository.kt`, `TaskRepository.kt`.
-- `data/mapper/`: `EntityMappers.kt`.
-- `domain/usecase/`: `AuthenticateUserUseCase.kt`, `GetProjectsUseCase.kt`, `CreateProjectUseCase.kt`, `GetTasksForProjectUseCase.kt`, `CreateTaskUseCase.kt`, `UpdateTaskStatusUseCase.kt`.
-- `src/test/.../domain/usecase/`: `AuthenticateUserUseCaseTest.kt`, `CreateTaskUseCaseTest.kt`, `GetProjectsUseCaseTest.kt`.
+- `core/network/dto/`: `UserDto.kt`, `ProjectDto.kt`, `TaskDto.kt`, `AuthDto.kt`.
+- `core/network/api/`: `AuthApiService.kt`, `ProjectApiService.kt`, `TaskApiService.kt`.
+- `core/network/interceptor/`: `AuthInterceptor.kt`.
+- `core/network/util/`: `SafeApiCall.kt`.
+- `data/remote/`: `AuthRemoteDataSource.kt`, `ProjectRemoteDataSource.kt`, `TaskRemoteDataSource.kt`.
+- `data/mapper/DtoMappers.kt`: DTO to Entity/Domain mapper extensions.
+- `di/NetworkModule.kt`: Retrofit, OkHttpClient, and API service Hilt provider.
+- `src/test/.../core/network/SafeApiCallTest.kt`: Safe API call unit tests.
 
 ## Next Task
-- Proceed to Milestone 5 — Networking Layer (Retrofit API interfaces, OkHttp Logging Interceptor, Network DTOs, Kotlinx Serialization Json config, Remote Data Sources, API Error Handling, Retrofit Mock Unit Tests).
+- Proceed to Milestone 6 — Repository & Offline-First Sync Architecture (implementing concrete repositories `AuthRepositoryImpl`, `ProjectRepositoryImpl`, `TaskRepositoryImpl` combining local Room DB and remote Data Sources with offline-first caching and fallback).

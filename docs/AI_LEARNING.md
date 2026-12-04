@@ -1,21 +1,16 @@
 # AI & Android Skills Learning Log
 
 ## Applied Skills Log
-- **Clean Architecture Domain Layer**:
-  - Implemented 100% pure Kotlin Domain models (`User`, `Project`, `Task`) completely decoupled from Android framework dependencies and database annotations.
-  - Defined Domain Repository Abstraction interfaces adhering to the Dependency Inversion Principle (DIP).
-  - Used Use Cases (`AuthenticateUserUseCase`, `CreateTaskUseCase`) to enforce business rules and input validation before delegating to repositories.
-  - Used `MockK` and `Turbine` to verify Use Case validation logic and reactive `Flow` emissions in isolation without Android dependencies.
+- **Retrofit & Kotlinx Serialization Networking**:
+  - Implemented `@Serializable` DTO models with `@SerialName` mappings.
+  - Used Square's official `retrofit2.converter.kotlinx.serialization.asConverterFactory` with `application/json` content type.
+  - Configured `HttpLoggingInterceptor` for debugging HTTP request/response payloads in Logcat.
+  - Implemented `AuthInterceptor` for automatic Bearer token injection.
+  - Created `safeApiCall` coroutine utility wrapping network calls with exception safety (`HttpException`, `IOException`) and mapping errors to domain `Result`.
 
-- **Room Database Architecture**:
-  - Upgraded Room to `2.8.5` to ensure full KSP code generation compatibility with Kotlin 2.1 symbol resolution.
-  - Implemented `@ForeignKey(onDelete = ForeignKey.CASCADE)` on `TaskEntity` so deleting a parent project cleanly deletes all associated tasks in SQLite.
-
-- **`edge-to-edge`**:
-  - Implemented Material 3 `enableEdgeToEdge()` in `MainActivity` with transparent status bar and navigation bar insets.
-
-- **`agp-9-upgrade`**:
-  - Configured AGP 9 built-in Kotlin and Hilt `2.59.2+` integration.
+- **Clean Architecture Domain Layer & Room Database**:
+  - Pure Kotlin domain models, repository interfaces, and use cases.
+  - Room SQLite persistence with foreign key cascade deletions and reactive `Flow` queries.
 
 ## Gemini Agent Mode Workflow Insights
-- MockK `coEvery` and `coVerify` combined with Turbine `awaitItem()` provide fast, deterministic unit test verification for suspend functions and Kotlin `Flow`s.
+- UnconfinedTestDispatcher in `SafeApiCallTest` enables synchronous coroutine execution during unit testing of suspend functions.
