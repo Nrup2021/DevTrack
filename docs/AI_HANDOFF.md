@@ -1,14 +1,15 @@
 # AI Agent Handoff Document
 
 ## Current Status
-- **Completed Milestone**: Milestone 8 — Project Management Feature & UI.
+- **Completed Milestone**: Milestone 9 — Task Management Feature & UI.
 - **Current Git Branch**: `main`
-- **Build Status**: `:app:assembleDebug` passing cleanly. Unit tests passing cleanly (21 tests).
+- **Build Status**: `:app:assembleDebug` passing cleanly. Unit tests passing cleanly (22 tests).
 
 ## Key Files Created/Modified
-- `feature/project/ProjectListUiState.kt` & `ProjectViewModel.kt`: ViewModel observing `GetProjectsUseCase` reactively and exposing `StateFlow<ProjectListUiState>`.
-- `feature/project/ui/ProjectListScreen.kt`: Material 3 project list with cards, progress indicators, status chips, empty state, and `CreateProjectDialog`.
-- `src/test/.../feature/project/ProjectViewModelTest.kt`: ViewModel unit tests using MockK and Turbine.
+- `domain/usecase/GetTasksUseCase.kt`: Use case observing all tasks.
+- `feature/task/TaskListUiState.kt` & `TaskViewModel.kt`: ViewModel observing `GetTasksUseCase` and exposing `StateFlow<TaskListUiState>`.
+- `feature/task/ui/TaskListScreen.kt`: Material 3 task list with task cards, priority chips, status badges, empty state, and `CreateTaskDialog`.
+- `src/test/.../feature/task/TaskViewModelTest.kt`: ViewModel unit tests using MockK and Turbine.
 
 ## Next Task
-- Proceed to Milestone 9 — Task Management Feature (Task listing screen, Task creation dialog, Task ViewModel with StateFlow, Room DAO task queries, and Use Cases integration).
+- Proceed to Milestone 10 — WorkManager Background Synchronization (WorkManager background worker `SyncWorker`, connectivity constraints, retry policies, and background sync scheduling).

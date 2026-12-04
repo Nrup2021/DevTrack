@@ -1,5 +1,12 @@
 # Changelog
 
+## [Milestone 9] - Task Management Feature & UI
+- Created `GetTasksUseCase` observing all tasks across projects reactively.
+- Created `TaskViewModel` observing `GetTasksUseCase` and exposing `StateFlow<TaskListUiState>`.
+- Implemented polished Material 3 `TaskListScreen` with task cards, color-coded priority chips (`LOW`, `MEDIUM`, `HIGH`, `URGENT`), status badges, empty states, and Floating Action Button.
+- Added `CreateTaskDialog` for offline-first task creation.
+- Added `TaskViewModelTest` unit tests using MockK and Turbine (22 total unit tests passing).
+
 ## [Milestone 8] - Project Management Feature & UI
 - Created `ProjectViewModel` observing `GetProjectsUseCase` reactively and exposing `StateFlow<ProjectListUiState>`.
 - Implemented polished Material 3 `ProjectListScreen` with project cards, status chips, linear progress indicators, empty states, and Floating Action Button.
