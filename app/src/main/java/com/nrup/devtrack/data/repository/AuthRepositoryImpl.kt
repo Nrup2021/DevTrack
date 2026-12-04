@@ -1,0 +1,60 @@
+package com.nrup.devtrack.data.repository
+
+import com.nrup.devtrack.core.common.Result
+import com.nrup.devtrack.core.common.dispatcher.DispatcherProvider
+import com.nrup.devtrack.core.database.dao.UserDao
+import com.nrup.devtrack.core.network.interceptor.AuthInterceptor
+import com.nrup.devtrack.data.mapper.toDomain
+import com.nrup.devtrack.data.mapper.toEntity
+import com.nrup.devtrack.data.remote.AuthRemoteDataSource
+import com.nrup.devtrack.domain.model.User
+import com.nrup.devtrack.domain.repository.AuthRepository
+import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.flowOn
+import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.withContext
+import javax.inject.Inject
+import javax.inject.Singleton
+
+/**
+ * Concrete implementation of [AuthRepository] managing authentication state and local user session caching.
+ */
+@Singleton
+class AuthRepositoryImpl @Inject constructor(
+    private val authRemoteDataSource: AuthRemoteDataSource,
+    private val userDao: UserDao,
+    private val authInterceptor: AuthInterceptor,
+    private val dispatcherProvider: DispatcherProvider
+) : AuthRepository {
+
+    override fun getUserSession(): Flow<Result<User?>> {
+        return userDao.getUser()
+            .map { entity -> Result.Success(entity?.toDomain()) as Result<User?> }
+            .flowOn(dispatcherProvider.io)
+    }
+
+    override suspend fun login(email: String, password: String): Result<User> {
+        return withContext(dispatcherProvider.io) {
+            when (val remoteResult = authRemoteDataSource.login(email, password)) {
+                is Result.Success -> {
+                    val authResponse = remoteResult.data
+                    // Cache user locally in Room
+                    userDao.insertUser(authResponse.user.toEntity())
+                    // Set token in OkHttp interceptor
+                    authInterceptor.token = authResponse.token
+                    Result.Success(authResponse.user.toDomain())
+                }
+                is Result.Error -> Result.Error(remoteResult.exception, remoteResult.message)
+                is Result.Loading -> Result.Loading
+            }
+        }
+    }
+
+    override suspend fun logout(): Result<Unit> {
+        return withContext(dispatcherProvider.io) {
+            userDao.clearUser()
+            authInterceptor.token = null
+            Result.Success(Unit)
+        }
+    }
+}

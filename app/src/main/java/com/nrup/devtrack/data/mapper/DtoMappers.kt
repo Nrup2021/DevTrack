@@ -9,10 +9,18 @@ import com.nrup.devtrack.core.network.dto.UserDto
 import com.nrup.devtrack.domain.model.ProjectStatus
 import com.nrup.devtrack.domain.model.TaskPriority
 import com.nrup.devtrack.domain.model.TaskStatus
+import com.nrup.devtrack.domain.model.User
 
 /**
- * Extension mapper functions converting Network DTOs to Room Entities.
+ * Extension mapper functions converting Network DTOs to Room Entities and Domain Models.
  */
+
+fun UserDto.toDomain(): User = User(
+    id = id,
+    email = email,
+    name = name,
+    avatarUrl = avatarUrl
+)
 
 fun UserDto.toEntity(): UserEntity = UserEntity(
     id = id,

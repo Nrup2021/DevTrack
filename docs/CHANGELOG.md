@@ -1,5 +1,11 @@
 # Changelog
 
+## [Milestone 6] - Repository & Offline-First Sync Architecture
+- Implemented concrete repository classes (`AuthRepositoryImpl`, `ProjectRepositoryImpl`, `TaskRepositoryImpl`) adhering to the **Offline-First** architecture pattern.
+- Implemented reactive `Flow` observation of local Room database as single source of truth for UI state, with remote data source fetching and background sync fallback.
+- Created Hilt `RepositoryModule` binding repository implementations to domain interfaces.
+- Added `ProjectRepositoryImplTest` unit tests using MockK and Turbine (18 total unit tests passing).
+
 ## [Milestone 5] - Networking Layer & REST API Integration
 - Created Network DTOs (`UserDto`, `ProjectDto`, `TaskDto`, `LoginRequestDto`, `AuthResponseDto`) annotated with `@Serializable`.
 - Implemented Retrofit API Service interfaces (`AuthApiService`, `ProjectApiService`, `TaskApiService`).

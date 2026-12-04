@@ -2,6 +2,7 @@ package com.nrup.devtrack.core.network
 
 import com.nrup.devtrack.core.common.Result
 import com.nrup.devtrack.core.network.util.safeApiCall
+import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.test.UnconfinedTestDispatcher
 import kotlinx.coroutines.test.runTest
 import okhttp3.ResponseBody.Companion.toResponseBody
@@ -17,6 +18,7 @@ import java.io.IOException
  */
 class SafeApiCallTest {
 
+    @OptIn(ExperimentalCoroutinesApi::class)
     private val testDispatcher = UnconfinedTestDispatcher()
 
     @Test
