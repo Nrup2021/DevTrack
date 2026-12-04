@@ -1,9 +1,16 @@
 # Changelog
 
+## [Milestone 8] - Project Management Feature & UI
+- Created `ProjectViewModel` observing `GetProjectsUseCase` reactively and exposing `StateFlow<ProjectListUiState>`.
+- Implemented polished Material 3 `ProjectListScreen` with project cards, status chips, linear progress indicators, empty states, and Floating Action Button.
+- Added `CreateProjectDialog` for offline-first project creation.
+- Wired `ProjectListScreen` into `DevTrackNavHost`.
+- Added `ProjectViewModelTest` unit tests using MockK and Turbine (21 total unit tests passing).
+
 ## [Milestone 7] - Authentication Feature & Session Persistence
 - Implemented `SessionDataStore` using Jetpack DataStore Preferences for persistent user session tokens and email across application restarts.
 - Created Hilt `DataStoreModule` providing application-scoped `SessionDataStore`.
-- Updated `AuthRepositoryImpl` to persist tokens upon login and clear tokens on logout.
+- Updated `AuthRepositoryImpl` to persist tokens upon login and clear session on logout.
 - Created `LoginViewModel` exposing reactive `StateFlow<LoginUiState>` (`Idle`, `Loading`, `Success`, `Error`) and invoking `AuthenticateUserUseCase`.
 - Created interactive `LoginScreen` composable with Material 3 outlined text fields, password masking, loading indicator, and error messages.
 - Added `LoginViewModelTest` unit tests using MockK and Turbine (20 total unit tests passing).
