@@ -1,5 +1,10 @@
 # Changelog
 
+## [Milestone 10] - WorkManager Background Synchronization
+- Implemented `SyncWorker` (CoroutineWorker) annotated with `@HiltWorker` for background synchronization of unsynced local Room entities with remote REST API data sources.
+- Implemented `SyncScheduler` to enqueue periodic background sync work with strict network constraints (`NetworkType.CONNECTED`) and battery criteria.
+- Configured `DevTrackApplication` to implement `Configuration.Provider` and inject Hilt's `HiltWorkerFactory` into WorkManager.
+
 ## [Milestone 9] - Task Management Feature & UI
 - Created `GetTasksUseCase` observing all tasks across projects reactively.
 - Created `TaskViewModel` observing `GetTasksUseCase` and exposing `StateFlow<TaskListUiState>`.
