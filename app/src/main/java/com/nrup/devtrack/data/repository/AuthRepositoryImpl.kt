@@ -3,6 +3,7 @@ package com.nrup.devtrack.data.repository
 import com.nrup.devtrack.core.common.Result
 import com.nrup.devtrack.core.common.dispatcher.DispatcherProvider
 import com.nrup.devtrack.core.database.dao.UserDao
+import com.nrup.devtrack.core.datastore.SessionDataStore
 import com.nrup.devtrack.core.network.interceptor.AuthInterceptor
 import com.nrup.devtrack.data.mapper.toDomain
 import com.nrup.devtrack.data.mapper.toEntity
@@ -23,6 +24,7 @@ import javax.inject.Singleton
 class AuthRepositoryImpl @Inject constructor(
     private val authRemoteDataSource: AuthRemoteDataSource,
     private val userDao: UserDao,
+    private val sessionDataStore: SessionDataStore,
     private val authInterceptor: AuthInterceptor,
     private val dispatcherProvider: DispatcherProvider
 ) : AuthRepository {
@@ -40,6 +42,8 @@ class AuthRepositoryImpl @Inject constructor(
                     val authResponse = remoteResult.data
                     // Cache user locally in Room
                     userDao.insertUser(authResponse.user.toEntity())
+                    // Save session in DataStore
+                    sessionDataStore.saveSession(authResponse.token, authResponse.user.email)
                     // Set token in OkHttp interceptor
                     authInterceptor.token = authResponse.token
                     Result.Success(authResponse.user.toDomain())
@@ -53,6 +57,7 @@ class AuthRepositoryImpl @Inject constructor(
     override suspend fun logout(): Result<Unit> {
         return withContext(dispatcherProvider.io) {
             userDao.clearUser()
+            sessionDataStore.clearSession()
             authInterceptor.token = null
             Result.Success(Unit)
         }

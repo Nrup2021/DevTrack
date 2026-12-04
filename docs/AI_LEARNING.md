@@ -1,17 +1,16 @@
 # AI & Android Skills Learning Log
 
 ## Applied Skills Log
+- **Jetpack DataStore Preferences**:
+  - Implemented reactive `Flow` preference reading with `catch` and `IOException` error recovery.
+  - Used `DataStore.edit` for atomic writes of session tokens and user emails.
+
+- **MVVM & Unidirectional Data Flow (UDF)**:
+  - `LoginViewModel` exposes immutable `StateFlow<LoginUiState>` to `LoginScreen` via `collectAsStateWithLifecycle()`.
+  - ViewModel unit tests using StandardTestDispatcher and Turbine cleanly verify asynchronous loading and success/error state transitions.
+
 - **Offline-First Repository Design**:
-  - Implemented offline-first pattern where UI observes Room database via reactive `Flow` for instantaneous rendering and offline caching.
-  - Mutations write locally first with `isSynced = false`, attempting remote REST API synchronization with fallback handling.
-  - Hilt `@Binds` in `RepositoryModule` cleanly connects concrete repository implementations to domain repository interfaces.
-
-- **Retrofit & Kotlinx Serialization Networking**:
-  - `safeApiCall` coroutine utility wrapping network requests with exception safety (`HttpException`, `IOException`).
-
-- **Clean Architecture Domain Layer & Room Database**:
-  - Pure Kotlin domain models, repository interfaces, and use cases.
-  - Room SQLite persistence with foreign key cascade deletions and reactive `Flow` queries.
+  - Offline-first pattern where UI observes Room database via reactive `Flow` for instantaneous rendering and offline caching.
 
 ## Gemini Agent Mode Workflow Insights
-- MockK relaxed mocks (`mockk(relaxed = true)`) and Turbine `test { ... }` simplify offline-first reactive repository unit testing.
+- Dispatchers.setMain(testDispatcher) in unit tests ensures coroutine viewModelScope launches execute synchronously in tests without main looper dependency.

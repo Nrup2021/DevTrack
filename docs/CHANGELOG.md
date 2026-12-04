@@ -1,5 +1,13 @@
 # Changelog
 
+## [Milestone 7] - Authentication Feature & Session Persistence
+- Implemented `SessionDataStore` using Jetpack DataStore Preferences for persistent user session tokens and email across application restarts.
+- Created Hilt `DataStoreModule` providing application-scoped `SessionDataStore`.
+- Updated `AuthRepositoryImpl` to persist tokens upon login and clear tokens on logout.
+- Created `LoginViewModel` exposing reactive `StateFlow<LoginUiState>` (`Idle`, `Loading`, `Success`, `Error`) and invoking `AuthenticateUserUseCase`.
+- Created interactive `LoginScreen` composable with Material 3 outlined text fields, password masking, loading indicator, and error messages.
+- Added `LoginViewModelTest` unit tests using MockK and Turbine (20 total unit tests passing).
+
 ## [Milestone 6] - Repository & Offline-First Sync Architecture
 - Implemented concrete repository classes (`AuthRepositoryImpl`, `ProjectRepositoryImpl`, `TaskRepositoryImpl`) adhering to the **Offline-First** architecture pattern.
 - Implemented reactive `Flow` observation of local Room database as single source of truth for UI state, with remote data source fetching and background sync fallback.
