@@ -1,5 +1,8 @@
 # Changelog
 
+## [Milestone 12] - Comprehensive Test Suite & Compose UI Testing
+- Implemented Jetpack Compose UI tests (`LoginScreenTest`, `ProjectListScreenTest`) using `createComposeRule()` and semantics assertions to verify composable rendering and click/input interactions.
+
 ## [Milestone 11] - Advanced Compose & Reactive UI Filtering
 - Implemented reusable state components (`EmptyStateComponent`, `ErrorBannerComponent`).
 - Added real-time search query state (`_searchQuery`) and `combine` flow operators in `ProjectViewModel` for instant project name/description filtering.
