@@ -44,7 +44,7 @@ import com.nrup.devtrack.feature.project.ProjectListUiState
 import com.nrup.devtrack.feature.project.ProjectViewModel
 
 /**
- * Project Management Screen displaying project search, project lists, progress, and a creation dialog.
+ * Project Management Screen displaying project search, project lists, progress, and a creation dialog with validation.
  */
 @Composable
 fun ProjectListScreen(
@@ -124,7 +124,7 @@ fun ProjectListScreen(
                                 )
                                 Spacer(modifier = Modifier.height(8.dp))
                                 Text(
-                                    text = "Try adjusting your search query or create a new project.",
+                                    text = "Try adjusting your search query or tap + to create a project.",
                                     style = MaterialTheme.typography.bodyMedium,
                                     color = MaterialTheme.colorScheme.onSurfaceVariant
                                 )
@@ -231,6 +231,7 @@ fun CreateProjectDialog(
 ) {
     var name by remember { mutableStateOf("") }
     var description by remember { mutableStateOf("") }
+    var errorMessage by remember { mutableStateOf<String?>(null) }
 
     AlertDialog(
         onDismissRequest = onDismiss,
@@ -239,11 +240,23 @@ fun CreateProjectDialog(
             Column {
                 OutlinedTextField(
                     value = name,
-                    onValueChange = { name = it },
-                    label = { Text("Project Name") },
+                    onValueChange = {
+                        name = it
+                        if (it.isNotBlank()) errorMessage = null
+                    },
+                    label = { Text("Project Name *") },
                     singleLine = true,
+                    isError = errorMessage != null,
                     modifier = Modifier.fillMaxWidth()
                 )
+                if (errorMessage != null) {
+                    Spacer(modifier = Modifier.height(4.dp))
+                    Text(
+                        text = errorMessage!!,
+                        color = MaterialTheme.colorScheme.error,
+                        style = MaterialTheme.typography.labelSmall
+                    )
+                }
                 Spacer(modifier = Modifier.height(12.dp))
                 OutlinedTextField(
                     value = description,
@@ -256,7 +269,9 @@ fun CreateProjectDialog(
         confirmButton = {
             Button(
                 onClick = {
-                    if (name.isNotBlank()) {
+                    if (name.isBlank()) {
+                        errorMessage = "Project name cannot be empty"
+                    } else {
                         onCreate(name, description)
                     }
                 }

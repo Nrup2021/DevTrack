@@ -1,5 +1,6 @@
 package com.nrup.devtrack.feature.main
 
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material.icons.Icons
@@ -11,10 +12,14 @@ import androidx.compose.material.icons.outlined.Checklist
 import androidx.compose.material.icons.outlined.Dashboard
 import androidx.compose.material.icons.outlined.Folder
 import androidx.compose.material.icons.outlined.Settings
+import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Scaffold
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.hilt.navigation.compose.hiltViewModel
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.navigation.NavHostController
 import androidx.navigation.compose.currentBackStackEntryAsState
 import androidx.navigation.compose.rememberNavController
@@ -55,14 +60,28 @@ val devTrackNavItems = listOf(
 )
 
 /**
- * Root Application Scaffold containing TopAppBar, Bottom NavigationBar, and Navigation Host.
- *
- * @param navController NavHostController managing screen backstack.
+ * Root Application Scaffold containing conditional startup routing based on session authentication.
  */
 @Composable
 fun AppScaffold(
+    viewModel: MainViewModel = hiltViewModel(),
     navController: NavHostController = rememberNavController()
 ) {
+    val isLoggedIn by viewModel.isLoggedIn.collectAsStateWithLifecycle()
+
+    if (isLoggedIn == null) {
+        // Show loading while checking session persistence
+        Box(
+            modifier = Modifier.fillMaxSize(),
+            contentAlignment = Alignment.Center
+        ) {
+            CircularProgressIndicator()
+        }
+        return
+    }
+
+    val startDestination = if (isLoggedIn == true) Screen.Dashboard.route else Screen.Login.route
+
     val navBackStackEntry by navController.currentBackStackEntryAsState()
     val currentRoute = navBackStackEntry?.destination?.route
 
@@ -81,11 +100,13 @@ fun AppScaffold(
 
     Scaffold(
         topBar = {
-            DevTrackTopAppBar(
-                title = title,
-                canNavigateBack = !showBottomBar && currentRoute != Screen.Login.route,
-                onNavigateBack = { navController.navigateUp() }
-            )
+            if (currentRoute != Screen.Login.route) {
+                DevTrackTopAppBar(
+                    title = title,
+                    canNavigateBack = !showBottomBar,
+                    onNavigateBack = { navController.navigateUp() }
+                )
+            }
         },
         bottomBar = {
             if (showBottomBar) {
@@ -94,13 +115,10 @@ fun AppScaffold(
                     currentRoute = currentRoute,
                     onItemSelected = { targetScreen ->
                         navController.navigate(targetScreen.route) {
-                            // Pop up to the start destination of the graph to avoid building up a large stack of destinations
                             popUpTo(Screen.Dashboard.route) {
                                 saveState = true
                             }
-                            // Avoid multiple copies of the same destination when reselecting the same item
                             launchSingleTop = true
-                            // Restore state when reselecting a previously selected item
                             restoreState = true
                         }
                     }
@@ -111,6 +129,7 @@ fun AppScaffold(
     ) { innerPadding ->
         DevTrackNavHost(
             navController = navController,
+            startDestination = startDestination,
             modifier = Modifier.padding(innerPadding)
         )
     }
