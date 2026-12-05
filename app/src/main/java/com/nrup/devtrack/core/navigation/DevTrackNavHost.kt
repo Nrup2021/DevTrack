@@ -5,7 +5,9 @@ import androidx.compose.ui.Modifier
 import androidx.navigation.NavHostController
 import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
+import com.nrup.devtrack.feature.auth.ui.ForgotPasswordScreen
 import com.nrup.devtrack.feature.auth.ui.LoginScreen
+import com.nrup.devtrack.feature.auth.ui.RegisterScreen
 import com.nrup.devtrack.feature.dashboard.ui.DashboardScreen
 import com.nrup.devtrack.feature.project.ui.ProjectListScreen
 import com.nrup.devtrack.feature.settings.ui.SettingsScreen
@@ -35,7 +37,24 @@ fun DevTrackNavHost(
                     navController.navigate(Screen.Dashboard.route) {
                         popUpTo(Screen.Login.route) { inclusive = true }
                     }
-                }
+                },
+                onNavigateToRegister = { navController.navigate(Screen.Register.route) },
+                onNavigateToForgotPassword = { navController.navigate(Screen.ForgotPassword.route) }
+            )
+        }
+        composable(Screen.Register.route) {
+            RegisterScreen(
+                onRegisterSuccess = {
+                    navController.navigate(Screen.Dashboard.route) {
+                        popUpTo(Screen.Register.route) { inclusive = true }
+                    }
+                },
+                onNavigateToLogin = { navController.popBackStack() }
+            )
+        }
+        composable(Screen.ForgotPassword.route) {
+            ForgotPasswordScreen(
+                onNavigateToLogin = { navController.popBackStack() }
             )
         }
         composable(Screen.Dashboard.route) {
@@ -48,7 +67,13 @@ fun DevTrackNavHost(
             TaskListScreen()
         }
         composable(Screen.Settings.route) {
-            SettingsScreen()
+            SettingsScreen(
+                onLogout = {
+                    navController.navigate(Screen.Login.route) {
+                        popUpTo(0) { inclusive = true }
+                    }
+                }
+            )
         }
     }
 }

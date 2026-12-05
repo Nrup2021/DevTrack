@@ -8,6 +8,9 @@ package com.nrup.devtrack.core.navigation
  */
 sealed class Screen(val route: String) {
     data object Login : Screen("login")
+    data object Register : Screen("register")
+    data object ForgotPassword : Screen("forgot_password")
+    data object ChangePassword : Screen("change_password")
     data object Dashboard : Screen("dashboard")
     data object Projects : Screen("projects")
     data object Tasks : Screen("tasks")

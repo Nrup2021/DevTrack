@@ -13,6 +13,7 @@ import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -33,12 +34,16 @@ import com.nrup.devtrack.feature.auth.LoginViewModel
  * Interactive Login Screen composable.
  *
  * @param onLoginSuccess Callback triggered upon successful authentication.
+ * @param onNavigateToRegister Callback for navigating to registration screen.
+ * @param onNavigateToForgotPassword Callback for navigating to forgot password screen.
  * @param viewModel Injected LoginViewModel.
  * @param modifier Composable modifier.
  */
 @Composable
 fun LoginScreen(
     onLoginSuccess: () -> Unit,
+    onNavigateToRegister: () -> Unit = {},
+    onNavigateToForgotPassword: () -> Unit = {},
     viewModel: LoginViewModel = hiltViewModel(),
     modifier: Modifier = Modifier
 ) {
@@ -115,6 +120,14 @@ fun LoginScreen(
             } else {
                 Text(text = "Sign In")
             }
+        }
+
+        Spacer(modifier = Modifier.height(8.dp))
+        TextButton(onClick = onNavigateToRegister) {
+            Text(text = "Don't have an account? Register")
+        }
+        TextButton(onClick = onNavigateToForgotPassword) {
+            Text(text = "Forgot Password?")
         }
     }
 }

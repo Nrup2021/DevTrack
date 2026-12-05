@@ -22,9 +22,14 @@ import com.nrup.devtrack.feature.settings.SettingsViewModel
 
 /**
  * Fully functional Settings Screen with user profile info and logout action.
+ *
+ * @param onLogout Callback triggered when user signs out.
+ * @param viewModel Injected SettingsViewModel.
+ * @param modifier Composable modifier.
  */
 @Composable
 fun SettingsScreen(
+    onLogout: () -> Unit = {},
     viewModel: SettingsViewModel = hiltViewModel(),
     modifier: Modifier = Modifier
 ) {
@@ -55,7 +60,7 @@ fun SettingsScreen(
         Button(
             onClick = {
                 viewModel.logout {
-                    // Action triggered on logout
+                    onLogout()
                 }
             },
             colors = ButtonDefaults.buttonColors(
