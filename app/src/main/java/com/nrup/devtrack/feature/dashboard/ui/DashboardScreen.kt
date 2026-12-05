@@ -1,9 +1,9 @@
 package com.nrup.devtrack.feature.dashboard.ui
 
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -29,10 +29,15 @@ import com.nrup.devtrack.feature.task.TaskListUiState
 import com.nrup.devtrack.feature.task.TaskViewModel
 
 /**
- * Fully functional Dashboard Screen displaying project and task statistics summary.
+ * Fully functional Dashboard Screen displaying project and task statistics summary with clickable navigation cards.
+ *
+ * @param onNavigateToProjects Callback to navigate to projects list.
+ * @param onNavigateToTasks Callback to navigate to tasks list.
  */
 @Composable
 fun DashboardScreen(
+    onNavigateToProjects: () -> Unit = {},
+    onNavigateToTasks: () -> Unit = {},
     projectViewModel: ProjectViewModel = hiltViewModel(),
     taskViewModel: TaskViewModel = hiltViewModel(),
     modifier: Modifier = Modifier
@@ -75,12 +80,54 @@ fun DashboardScreen(
             verticalArrangement = Arrangement.spacedBy(12.dp),
             modifier = Modifier.fillMaxSize()
         ) {
-            item { StatCard(title = "Total Projects", value = totalProjects.toString()) }
-            item { StatCard(title = "Active Projects", value = activeProjects.toString()) }
-            item { StatCard(title = "Completed Projects", value = completedProjects.toString()) }
-            item { StatCard(title = "Total Tasks", value = totalTasks.toString()) }
-            item { StatCard(title = "Pending Tasks", value = pendingTasks.toString()) }
-            item { StatCard(title = "Completed Tasks", value = completedTasks.toString()) }
+            item {
+                StatCard(
+                    title = "Total Projects",
+                    value = totalProjects.toString(),
+                    containerColor = MaterialTheme.colorScheme.primaryContainer,
+                    onClick = onNavigateToProjects
+                )
+            }
+            item {
+                StatCard(
+                    title = "Active Projects",
+                    value = activeProjects.toString(),
+                    containerColor = MaterialTheme.colorScheme.secondaryContainer,
+                    onClick = onNavigateToProjects
+                )
+            }
+            item {
+                StatCard(
+                    title = "Completed Projects",
+                    value = completedProjects.toString(),
+                    containerColor = MaterialTheme.colorScheme.tertiaryContainer,
+                    onClick = onNavigateToProjects
+                )
+            }
+            item {
+                StatCard(
+                    title = "Total Tasks",
+                    value = totalTasks.toString(),
+                    containerColor = MaterialTheme.colorScheme.surfaceVariant,
+                    onClick = onNavigateToTasks
+                )
+            }
+            item {
+                StatCard(
+                    title = "Pending Tasks",
+                    value = pendingTasks.toString(),
+                    containerColor = MaterialTheme.colorScheme.errorContainer,
+                    onClick = onNavigateToTasks
+                )
+            }
+            item {
+                StatCard(
+                    title = "Completed Tasks",
+                    value = completedTasks.toString(),
+                    containerColor = MaterialTheme.colorScheme.tertiaryContainer,
+                    onClick = onNavigateToTasks
+                )
+            }
         }
     }
 }
@@ -89,14 +136,18 @@ fun DashboardScreen(
 fun StatCard(
     title: String,
     value: String,
+    containerColor: androidx.compose.ui.graphics.Color,
+    onClick: () -> Unit,
     modifier: Modifier = Modifier
 ) {
     Card(
         elevation = CardDefaults.cardElevation(defaultElevation = 2.dp),
         colors = CardDefaults.cardColors(
-            containerColor = MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.4f)
+            containerColor = containerColor.copy(alpha = 0.5f)
         ),
-        modifier = modifier.fillMaxWidth()
+        modifier = modifier
+            .fillMaxWidth()
+            .clickable(onClick = onClick)
     ) {
         Column(
             modifier = Modifier
@@ -113,7 +164,7 @@ fun StatCard(
             Text(
                 text = value,
                 style = MaterialTheme.typography.headlineMedium,
-                color = MaterialTheme.colorScheme.primary
+                color = MaterialTheme.colorScheme.onSurface
             )
         }
     }

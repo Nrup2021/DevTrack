@@ -61,7 +61,10 @@ fun DevTrackNavHost(
             )
         }
         composable(Screen.Dashboard.route) {
-            DashboardScreen()
+            DashboardScreen(
+                onNavigateToProjects = { navController.navigate(Screen.Projects.route) },
+                onNavigateToTasks = { navController.navigate(Screen.Tasks.route) }
+            )
         }
         composable(Screen.Projects.route) {
             ProjectListScreen(
