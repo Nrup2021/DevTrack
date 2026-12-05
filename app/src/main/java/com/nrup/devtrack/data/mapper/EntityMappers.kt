@@ -34,6 +34,7 @@ fun ProjectEntity.toDomain(tasks: List<Task> = emptyList()): Project = Project(
     progress = progress,
     createdAt = createdAt,
     updatedAt = updatedAt,
+    isSynced = isSynced,
     tasks = tasks
 )
 

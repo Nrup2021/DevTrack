@@ -3,12 +3,15 @@ package com.nrup.devtrack.core.navigation
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.navigation.NavHostController
+import androidx.navigation.NavType
 import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
+import androidx.navigation.navArgument
 import com.nrup.devtrack.feature.auth.ui.ForgotPasswordScreen
 import com.nrup.devtrack.feature.auth.ui.LoginScreen
 import com.nrup.devtrack.feature.auth.ui.RegisterScreen
 import com.nrup.devtrack.feature.dashboard.ui.DashboardScreen
+import com.nrup.devtrack.feature.project.ui.ProjectDetailScreen
 import com.nrup.devtrack.feature.project.ui.ProjectListScreen
 import com.nrup.devtrack.feature.settings.ui.SettingsScreen
 import com.nrup.devtrack.feature.task.ui.TaskListScreen
@@ -61,7 +64,21 @@ fun DevTrackNavHost(
             DashboardScreen()
         }
         composable(Screen.Projects.route) {
-            ProjectListScreen()
+            ProjectListScreen(
+                onProjectClick = { projectId ->
+                    navController.navigate(Screen.ProjectDetail.createRoute(projectId))
+                }
+            )
+        }
+        composable(
+            route = Screen.ProjectDetail.route,
+            arguments = listOf(navArgument("projectId") { type = NavType.StringType })
+        ) { backStackEntry ->
+            val projectId = backStackEntry.arguments?.getString("projectId") ?: return@composable
+            ProjectDetailScreen(
+                projectId = projectId,
+                onNavigateBack = { navController.popBackStack() }
+            )
         }
         composable(Screen.Tasks.route) {
             TaskListScreen()

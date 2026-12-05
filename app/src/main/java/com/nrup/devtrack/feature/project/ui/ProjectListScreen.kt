@@ -56,6 +56,7 @@ import com.nrup.devtrack.feature.project.ProjectViewModel
  */
 @Composable
 fun ProjectListScreen(
+    onProjectClick: (String) -> Unit = {},
     viewModel: ProjectViewModel = hiltViewModel(),
     modifier: Modifier = Modifier
 ) {
@@ -145,6 +146,7 @@ fun ProjectListScreen(
                                 items(state.projects, key = { it.id }) { project ->
                                     SwipeableProjectItem(
                                         project = project,
+                                        onClick = { onProjectClick(project.id) },
                                         onDelete = { viewModel.deleteProject(project.id) },
                                         onStatusToggle = {
                                             val nextStatus = if (project.status == ProjectStatus.ACTIVE) ProjectStatus.COMPLETED else ProjectStatus.ACTIVE
@@ -183,6 +185,7 @@ fun ProjectListScreen(
 @Composable
 fun SwipeableProjectItem(
     project: Project,
+    onClick: () -> Unit,
     onDelete: () -> Unit,
     onStatusToggle: () -> Unit,
     modifier: Modifier = Modifier
@@ -220,6 +223,7 @@ fun SwipeableProjectItem(
     ) {
         ProjectItemCard(
             project = project,
+            onClick = onClick,
             onStatusToggle = onStatusToggle
         )
     }
@@ -252,6 +256,7 @@ fun SwipeableProjectItem(
 @Composable
 fun ProjectItemCard(
     project: Project,
+    onClick: () -> Unit,
     onStatusToggle: () -> Unit,
     modifier: Modifier = Modifier
 ) {
@@ -260,7 +265,9 @@ fun ProjectItemCard(
         colors = CardDefaults.cardColors(
             containerColor = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.5f)
         ),
-        modifier = modifier.fillMaxWidth()
+        modifier = modifier
+            .fillMaxWidth()
+            .clickable(onClick = onClick)
     ) {
         Column(
             modifier = Modifier
@@ -276,16 +283,32 @@ fun ProjectItemCard(
                     text = project.name,
                     style = MaterialTheme.typography.titleMedium
                 )
-                Surface(
-                    shape = MaterialTheme.shapes.small,
-                    color = MaterialTheme.colorScheme.primaryContainer,
-                    modifier = Modifier.clickable(onClick = onStatusToggle)
+                Row(
+                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                    verticalAlignment = Alignment.CenterVertically
                 ) {
-                    Text(
-                        text = project.status.name,
-                        style = MaterialTheme.typography.labelSmall,
-                        modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp)
-                    )
+                    // Sync status indicator badge
+                    Surface(
+                        shape = MaterialTheme.shapes.small,
+                        color = if (project.isSynced) MaterialTheme.colorScheme.tertiaryContainer else MaterialTheme.colorScheme.secondaryContainer
+                    ) {
+                        Text(
+                            text = if (project.isSynced) "Synced" else "Pending Sync",
+                            style = MaterialTheme.typography.labelSmall,
+                            modifier = Modifier.padding(horizontal = 6.dp, vertical = 2.dp)
+                        )
+                    }
+                    Surface(
+                        shape = MaterialTheme.shapes.small,
+                        color = MaterialTheme.colorScheme.primaryContainer,
+                        modifier = Modifier.clickable(onClick = onStatusToggle)
+                    ) {
+                        Text(
+                            text = project.status.name,
+                            style = MaterialTheme.typography.labelSmall,
+                            modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp)
+                        )
+                    }
                 }
             }
             Spacer(modifier = Modifier.height(8.dp))

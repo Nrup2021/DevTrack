@@ -15,6 +15,9 @@ sealed class Screen(val route: String) {
     data object Projects : Screen("projects")
     data object Tasks : Screen("tasks")
     data object Settings : Screen("settings")
+    data object ProjectDetail : Screen("project_detail/{projectId}") {
+        fun createRoute(projectId: String) = "project_detail/$projectId"
+    }
 
     companion object {
         /**

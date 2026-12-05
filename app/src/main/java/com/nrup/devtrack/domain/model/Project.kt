@@ -10,6 +10,7 @@ package com.nrup.devtrack.domain.model
  * @property progress Calculated completion progress (0.0f to 1.0f).
  * @property createdAt Epoch creation timestamp in milliseconds.
  * @property updatedAt Epoch modification timestamp in milliseconds.
+ * @property isSynced Sync status with remote REST API.
  * @property tasks Optional list of tasks assigned to this project.
  */
 data class Project(
@@ -20,6 +21,7 @@ data class Project(
     val progress: Float = 0.0f,
     val createdAt: Long = System.currentTimeMillis(),
     val updatedAt: Long = System.currentTimeMillis(),
+    val isSynced: Boolean = true,
     val tasks: List<Task> = emptyList()
 ) {
     /**
