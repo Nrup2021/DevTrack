@@ -22,10 +22,13 @@ import androidx.compose.material3.Button
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.material3.DropdownMenu
+import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.FloatingActionButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.SwipeToDismissBox
@@ -125,7 +128,7 @@ fun TaskListScreen(
                             )
                             Spacer(modifier = Modifier.height(8.dp))
                             Text(
-                                text = "Tap the + button below to create your first task.",
+                                text = "Tap the + button below to create your first task and assign it to a project.",
                                 style = MaterialTheme.typography.bodyMedium,
                                 color = MaterialTheme.colorScheme.onSurfaceVariant
                             )
@@ -326,6 +329,9 @@ fun CreateTaskDialog(
     var title by remember { mutableStateOf("") }
     var description by remember { mutableStateOf("") }
     var errorMessage by remember { mutableStateOf<String?>(null) }
+    var dropdownExpanded by remember { mutableStateOf(false) }
+
+    val selectedProjectName = projects.find { it.id == selectedProjectId }?.name ?: "Select Project"
 
     AlertDialog(
         onDismissRequest = onDismiss,
@@ -338,15 +344,33 @@ fun CreateTaskDialog(
                         color = MaterialTheme.colorScheme.error,
                         style = MaterialTheme.typography.bodyMedium
                     )
-                    Spacer(modifier = Modifier.height(12.dp))
                 } else {
-                    Text(
-                        text = "Assign to Project: ${projects.find { it.id == selectedProjectId }?.name ?: selectedProjectId}",
-                        style = MaterialTheme.typography.bodyMedium
-                    )
-                    Spacer(modifier = Modifier.height(8.dp))
+                    Text(text = "Assign to Project:", style = MaterialTheme.typography.labelMedium)
+                    Spacer(modifier = Modifier.height(4.dp))
+                    Box {
+                        OutlinedButton(
+                            onClick = { dropdownExpanded = true },
+                            modifier = Modifier.fillMaxWidth()
+                        ) {
+                            Text(text = selectedProjectName)
+                        }
+                        DropdownMenu(
+                            expanded = dropdownExpanded,
+                            onDismissRequest = { dropdownExpanded = false }
+                        ) {
+                            projects.forEach { project ->
+                                DropdownMenuItem(
+                                    text = { Text(project.name) },
+                                    onClick = {
+                                        selectedProjectId = project.id
+                                        dropdownExpanded = false
+                                    }
+                                )
+                            }
+                        }
+                    }
                 }
-
+                Spacer(modifier = Modifier.height(12.dp))
                 OutlinedTextField(
                     value = title,
                     onValueChange = {
@@ -380,6 +404,7 @@ fun CreateTaskDialog(
                 onClick = {
                     when {
                         projects.isEmpty() -> errorMessage = "Please create a project before adding tasks"
+                        selectedProjectId.isBlank() -> errorMessage = "Please select a project"
                         title.isBlank() -> errorMessage = "Task title cannot be empty"
                         else -> onCreate(selectedProjectId, title, description, TaskPriority.MEDIUM)
                     }
