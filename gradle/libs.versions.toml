@@ -23,11 +23,13 @@ mockk = "1.13.16"
 robolectric = "4.14.1"
 turbine = "1.2.0"
 androidx-test-core = "1.6.1"
+splashscreen = "1.0.1"
 
 [libraries]
 # AndroidX Core & Activity Compose
 androidx-core-ktx = { group = "androidx.core", name = "core-ktx", version.ref = "coreKtx" }
 androidx-activity-compose = { group = "androidx.activity", name = "activity-compose", version.ref = "activityCompose" }
+androidx-core-splashscreen = { group = "androidx.core", name = "core-splashscreen", version.ref = "splashscreen" }
 
 # Compose BOM & UI
 androidx-compose-bom = { group = "androidx.compose", name = "compose-bom", version.ref = "compose-bom" }

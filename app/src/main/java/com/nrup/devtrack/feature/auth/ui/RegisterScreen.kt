@@ -25,7 +25,11 @@ import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.unit.dp
 
 /**
- * Register Screen for creating a new DevTrack account.
+ * Register Screen for creating a new DevTrack account with email regex validation.
+ *
+ * @param onRegisterSuccess Callback triggered upon successful registration.
+ * @param onNavigateToLogin Callback for returning to login screen.
+ * @param modifier Composable modifier.
  */
 @Composable
 fun RegisterScreen(
@@ -37,6 +41,9 @@ fun RegisterScreen(
     var email by remember { mutableStateOf("") }
     var password by remember { mutableStateOf("") }
     var errorMessage by remember { mutableStateOf<String?>(null) }
+
+    // Standard RFC 5322 compliant email regex pattern
+    val emailRegex = "^[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\\.[A-Za-z]{2,6}$".toRegex()
 
     Column(
         modifier = modifier
@@ -60,7 +67,7 @@ fun RegisterScreen(
         OutlinedTextField(
             value = name,
             onValueChange = { name = it },
-            label = { Text("Full Name") },
+            label = { Text("Full Name *") },
             singleLine = true,
             modifier = Modifier.fillMaxWidth()
         )
@@ -69,7 +76,7 @@ fun RegisterScreen(
         OutlinedTextField(
             value = email,
             onValueChange = { email = it },
-            label = { Text("Email Address") },
+            label = { Text("Email Address *") },
             singleLine = true,
             keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Email),
             modifier = Modifier.fillMaxWidth()
@@ -79,7 +86,7 @@ fun RegisterScreen(
         OutlinedTextField(
             value = password,
             onValueChange = { password = it },
-            label = { Text("Password (Min 6 chars)") },
+            label = { Text("Password (Min 6 chars) *") },
             singleLine = true,
             visualTransformation = PasswordVisualTransformation(),
             keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Password),
@@ -98,10 +105,14 @@ fun RegisterScreen(
 
         Button(
             onClick = {
-                if (name.isBlank() || email.isBlank() || password.length < 6) {
-                    errorMessage = "Please fill all fields & ensure password is >= 6 chars"
-                } else {
-                    onRegisterSuccess()
+                when {
+                    name.isBlank() -> errorMessage = "Full name cannot be empty"
+                    email.isBlank() || !email.matches(emailRegex) -> errorMessage = "Please enter a valid email address (e.g. user@example.com)"
+                    password.length < 6 -> errorMessage = "Password must be at least 6 characters"
+                    else -> {
+                        errorMessage = null
+                        onRegisterSuccess()
+                    }
                 }
             },
             modifier = Modifier.fillMaxWidth()

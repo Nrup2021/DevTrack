@@ -34,7 +34,6 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.unit.dp
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -42,20 +41,27 @@ import com.nrup.devtrack.core.designsystem.theme.PriorityHigh
 import com.nrup.devtrack.core.designsystem.theme.PriorityLow
 import com.nrup.devtrack.core.designsystem.theme.PriorityMedium
 import com.nrup.devtrack.core.designsystem.theme.PriorityUrgent
+import com.nrup.devtrack.domain.model.Project
 import com.nrup.devtrack.domain.model.Task
 import com.nrup.devtrack.domain.model.TaskPriority
+import com.nrup.devtrack.feature.project.ProjectListUiState
+import com.nrup.devtrack.feature.project.ProjectViewModel
 import com.nrup.devtrack.feature.task.TaskListUiState
 import com.nrup.devtrack.feature.task.TaskViewModel
 
 /**
- * Task Management Screen displaying task lists, priority badges, and a task creation dialog.
+ * Task Management Screen displaying task lists, priority badges, and a validated creation dialog.
  */
 @Composable
 fun TaskListScreen(
     viewModel: TaskViewModel = hiltViewModel(),
+    projectViewModel: ProjectViewModel = hiltViewModel(),
     modifier: Modifier = Modifier
 ) {
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
+    val projectState by projectViewModel.uiState.collectAsStateWithLifecycle()
+    val projects = (projectState as? ProjectListUiState.Success)?.projects ?: emptyList()
+
     var showCreateDialog by remember { mutableStateOf(false) }
 
     Scaffold(
@@ -134,6 +140,7 @@ fun TaskListScreen(
 
         if (showCreateDialog) {
             CreateTaskDialog(
+                projects = projects,
                 onDismiss = { showCreateDialog = false },
                 onCreate = { projectId, title, desc, priority ->
                     viewModel.createTask(
@@ -219,34 +226,54 @@ fun TaskItemCard(
 
 @Composable
 fun CreateTaskDialog(
+    projects: List<Project>,
     onDismiss: () -> Unit,
     onCreate: (String, String, String, TaskPriority) -> Unit
 ) {
-    var projectId by remember { mutableStateOf("prj_1") }
+    var selectedProjectId by remember { mutableStateOf(projects.firstOrNull()?.id ?: "default_project") }
     var title by remember { mutableStateOf("") }
     var description by remember { mutableStateOf("") }
-    var priority by remember { mutableStateOf(TaskPriority.MEDIUM) }
+    var errorMessage by remember { mutableStateOf<String?>(null) }
 
     AlertDialog(
         onDismissRequest = onDismiss,
         title = { Text("Create New Task") },
         text = {
             Column {
-                OutlinedTextField(
-                    value = projectId,
-                    onValueChange = { projectId = it },
-                    label = { Text("Project ID") },
-                    singleLine = true,
-                    modifier = Modifier.fillMaxWidth()
-                )
-                Spacer(modifier = Modifier.height(12.dp))
+                if (projects.isEmpty()) {
+                    Text(
+                        text = "Warning: No projects exist. Please create a project first.",
+                        color = MaterialTheme.colorScheme.error,
+                        style = MaterialTheme.typography.bodyMedium
+                    )
+                    Spacer(modifier = Modifier.height(12.dp))
+                } else {
+                    Text(
+                        text = "Select Project: ${projects.find { it.id == selectedProjectId }?.name ?: selectedProjectId}",
+                        style = MaterialTheme.typography.bodyMedium
+                    )
+                    Spacer(modifier = Modifier.height(8.dp))
+                }
+
                 OutlinedTextField(
                     value = title,
-                    onValueChange = { title = it },
-                    label = { Text("Task Title") },
+                    onValueChange = {
+                        title = it
+                        if (it.isNotBlank()) errorMessage = null
+                    },
+                    label = { Text("Task Title *") },
                     singleLine = true,
+                    isError = errorMessage != null,
                     modifier = Modifier.fillMaxWidth()
                 )
+                if (errorMessage != null) {
+                    Spacer(modifier = Modifier.height(4.dp))
+                    Text(
+                        text = errorMessage!!,
+                        color = MaterialTheme.colorScheme.error,
+                        style = MaterialTheme.typography.labelSmall
+                    )
+                }
                 Spacer(modifier = Modifier.height(12.dp))
                 OutlinedTextField(
                     value = description,
@@ -259,8 +286,11 @@ fun CreateTaskDialog(
         confirmButton = {
             Button(
                 onClick = {
-                    if (title.isNotBlank() && projectId.isNotBlank()) {
-                        onCreate(projectId, title, description, priority)
+                    if (title.isBlank()) {
+                        errorMessage = "Task title cannot be empty"
+                    } else {
+                        val targetId = if (projects.isNotEmpty()) selectedProjectId else "default_project_id"
+                        onCreate(targetId, title, description, TaskPriority.MEDIUM)
                     }
                 }
             ) {
