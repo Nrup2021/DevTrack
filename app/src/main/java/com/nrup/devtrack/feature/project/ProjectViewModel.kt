@@ -4,6 +4,8 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.nrup.devtrack.core.common.Result
 import com.nrup.devtrack.domain.model.Project
+import com.nrup.devtrack.domain.model.ProjectStatus
+import com.nrup.devtrack.domain.model.TaskStatus
 import com.nrup.devtrack.domain.repository.ProjectRepository
 import com.nrup.devtrack.domain.usecase.CreateProjectUseCase
 import com.nrup.devtrack.domain.usecase.GetProjectsUseCase
@@ -18,7 +20,7 @@ import kotlinx.coroutines.launch
 import javax.inject.Inject
 
 /**
- * ViewModel managing project list observation, search filtering, CRUD mutations, and synchronization.
+ * ViewModel managing project list observation, search filtering, CRUD mutations, validation, and synchronization.
  */
 @HiltViewModel
 class ProjectViewModel @Inject constructor(
@@ -77,6 +79,30 @@ class ProjectViewModel @Inject constructor(
     fun updateProject(project: Project, onSuccess: () -> Unit) {
         viewModelScope.launch {
             projectRepository.updateProject(project)
+            onSuccess()
+        }
+    }
+
+    fun updateProjectStatus(
+        project: Project,
+        targetStatus: ProjectStatus,
+        onSuccess: () -> Unit,
+        onError: (String) -> Unit
+    ) {
+        viewModelScope.launch {
+            if (targetStatus == ProjectStatus.COMPLETED) {
+                val pendingTasks = project.tasks.filter { it.status != TaskStatus.COMPLETED }
+                if (pendingTasks.isNotEmpty()) {
+                    val taskNames = pendingTasks.joinToString(", ") { it.title }
+                    onError("Cannot complete project: The following tasks are still pending or in progress: $taskNames")
+                    return@launch
+                }
+            }
+            val updated = project.copy(
+                status = targetStatus,
+                progress = if (targetStatus == ProjectStatus.COMPLETED) 1.0f else project.progress
+            )
+            projectRepository.updateProject(updated)
             onSuccess()
         }
     }

@@ -114,12 +114,19 @@ fun AppScaffold(
                     items = devTrackNavItems,
                     currentRoute = currentRoute,
                     onItemSelected = { targetScreen ->
-                        navController.navigate(targetScreen.route) {
-                            popUpTo(Screen.Dashboard.route) {
-                                saveState = true
+                        if (targetScreen == Screen.Dashboard) {
+                            navController.navigate(Screen.Dashboard.route) {
+                                popUpTo(Screen.Dashboard.route) { inclusive = false }
+                                launchSingleTop = true
                             }
-                            launchSingleTop = true
-                            restoreState = true
+                        } else {
+                            navController.navigate(targetScreen.route) {
+                                popUpTo(Screen.Dashboard.route) {
+                                    saveState = true
+                                }
+                                launchSingleTop = true
+                                restoreState = true
+                            }
                         }
                     }
                 )
