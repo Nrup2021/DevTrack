@@ -1,5 +1,7 @@
 package com.nrup.devtrack.feature.task.ui
 
+import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -14,19 +16,24 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.Checklist
+import androidx.compose.material.icons.filled.Delete
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.FloatingActionButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Scaffold
+import androidx.compose.material3.SwipeToDismissBox
+import androidx.compose.material3.SwipeToDismissBoxValue
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
+import androidx.compose.material3.rememberSwipeToDismissBoxState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -44,13 +51,14 @@ import com.nrup.devtrack.core.designsystem.theme.PriorityUrgent
 import com.nrup.devtrack.domain.model.Project
 import com.nrup.devtrack.domain.model.Task
 import com.nrup.devtrack.domain.model.TaskPriority
+import com.nrup.devtrack.domain.model.TaskStatus
 import com.nrup.devtrack.feature.project.ProjectListUiState
 import com.nrup.devtrack.feature.project.ProjectViewModel
 import com.nrup.devtrack.feature.task.TaskListUiState
 import com.nrup.devtrack.feature.task.TaskViewModel
 
 /**
- * Task Management Screen displaying task lists, priority badges, and a validated creation dialog.
+ * Task Management Screen displaying task lists, swipe-to-delete cards, status cycling, and a creation dialog.
  */
 @Composable
 fun TaskListScreen(
@@ -130,7 +138,19 @@ fun TaskListScreen(
                             verticalArrangement = Arrangement.spacedBy(12.dp)
                         ) {
                             items(state.tasks, key = { it.id }) { task ->
-                                TaskItemCard(task = task)
+                                SwipeableTaskItem(
+                                    task = task,
+                                    onDelete = { viewModel.deleteTask(task.id) },
+                                    onStatusToggle = {
+                                        val nextStatus = when (task.status) {
+                                            TaskStatus.TODO -> TaskStatus.IN_PROGRESS
+                                            TaskStatus.IN_PROGRESS -> TaskStatus.IN_REVIEW
+                                            TaskStatus.IN_REVIEW -> TaskStatus.COMPLETED
+                                            TaskStatus.COMPLETED -> TaskStatus.TODO
+                                        }
+                                        viewModel.updateTaskStatus(task.id, nextStatus)
+                                    }
+                                )
                             }
                         }
                     }
@@ -158,9 +178,80 @@ fun TaskListScreen(
     }
 }
 
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+fun SwipeableTaskItem(
+    task: Task,
+    onDelete: () -> Unit,
+    onStatusToggle: () -> Unit,
+    modifier: Modifier = Modifier
+) {
+    var showDeleteConfirm by remember { mutableStateOf(false) }
+    val dismissState = rememberSwipeToDismissBoxState(
+        confirmValueChange = { dismissValue ->
+            if (dismissValue == SwipeToDismissBoxValue.EndToStart || dismissValue == SwipeToDismissBoxValue.StartToEnd) {
+                showDeleteConfirm = true
+                false
+            } else {
+                false
+            }
+        }
+    )
+
+    SwipeToDismissBox(
+        state = dismissState,
+        backgroundContent = {
+            Box(
+                modifier = Modifier
+                    .fillMaxSize()
+                    .background(MaterialTheme.colorScheme.errorContainer)
+                    .padding(horizontal = 20.dp),
+                contentAlignment = Alignment.CenterEnd
+            ) {
+                Icon(
+                    imageVector = Icons.Filled.Delete,
+                    contentDescription = "Delete Task",
+                    tint = MaterialTheme.colorScheme.onErrorContainer
+                )
+            }
+        },
+        modifier = modifier
+    ) {
+        TaskItemCard(
+            task = task,
+            onStatusToggle = onStatusToggle
+        )
+    }
+
+    if (showDeleteConfirm) {
+        AlertDialog(
+            onDismissRequest = { showDeleteConfirm = false },
+            title = { Text("Delete Task") },
+            text = { Text("Are you sure you want to delete '${task.title}'?") },
+            confirmButton = {
+                Button(
+                    onClick = {
+                        showDeleteConfirm = false
+                        onDelete()
+                    },
+                    colors = com.nrup.devtrack.feature.project.ui.ButtonDefaultsButtonColors(containerColor = MaterialTheme.colorScheme.error)
+                ) {
+                    Text("Delete")
+                }
+            },
+            dismissButton = {
+                TextButton(onClick = { showDeleteConfirm = false }) {
+                    Text("Cancel")
+                }
+            }
+        )
+    }
+}
+
 @Composable
 fun TaskItemCard(
     task: Task,
+    onStatusToggle: () -> Unit,
     modifier: Modifier = Modifier
 ) {
     val priorityColor = when (task.priority) {
@@ -212,7 +303,8 @@ fun TaskItemCard(
             Spacer(modifier = Modifier.height(12.dp))
             Surface(
                 shape = MaterialTheme.shapes.small,
-                color = MaterialTheme.colorScheme.primaryContainer
+                color = MaterialTheme.colorScheme.primaryContainer,
+                modifier = Modifier.clickable(onClick = onStatusToggle)
             ) {
                 Text(
                     text = task.status.name,
@@ -230,7 +322,7 @@ fun CreateTaskDialog(
     onDismiss: () -> Unit,
     onCreate: (String, String, String, TaskPriority) -> Unit
 ) {
-    var selectedProjectId by remember { mutableStateOf(projects.firstOrNull()?.id ?: "default_project") }
+    var selectedProjectId by remember { mutableStateOf(projects.firstOrNull()?.id ?: "") }
     var title by remember { mutableStateOf("") }
     var description by remember { mutableStateOf("") }
     var errorMessage by remember { mutableStateOf<String?>(null) }
@@ -249,7 +341,7 @@ fun CreateTaskDialog(
                     Spacer(modifier = Modifier.height(12.dp))
                 } else {
                     Text(
-                        text = "Select Project: ${projects.find { it.id == selectedProjectId }?.name ?: selectedProjectId}",
+                        text = "Assign to Project: ${projects.find { it.id == selectedProjectId }?.name ?: selectedProjectId}",
                         style = MaterialTheme.typography.bodyMedium
                     )
                     Spacer(modifier = Modifier.height(8.dp))
@@ -286,11 +378,10 @@ fun CreateTaskDialog(
         confirmButton = {
             Button(
                 onClick = {
-                    if (title.isBlank()) {
-                        errorMessage = "Task title cannot be empty"
-                    } else {
-                        val targetId = if (projects.isNotEmpty()) selectedProjectId else "default_project_id"
-                        onCreate(targetId, title, description, TaskPriority.MEDIUM)
+                    when {
+                        projects.isEmpty() -> errorMessage = "Please create a project before adding tasks"
+                        title.isBlank() -> errorMessage = "Task title cannot be empty"
+                        else -> onCreate(selectedProjectId, title, description, TaskPriority.MEDIUM)
                     }
                 }
             ) {

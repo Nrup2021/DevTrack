@@ -3,6 +3,7 @@ package com.nrup.devtrack.feature.task
 import app.cash.turbine.test
 import com.nrup.devtrack.core.common.Result
 import com.nrup.devtrack.domain.model.Task
+import com.nrup.devtrack.domain.repository.TaskRepository
 import com.nrup.devtrack.domain.usecase.CreateTaskUseCase
 import com.nrup.devtrack.domain.usecase.GetTasksUseCase
 import com.nrup.devtrack.domain.usecase.UpdateTaskStatusUseCase
@@ -30,6 +31,7 @@ class TaskViewModelTest {
     private val getTasksUseCase: GetTasksUseCase = mockk()
     private val createTaskUseCase: CreateTaskUseCase = mockk()
     private val updateTaskStatusUseCase: UpdateTaskStatusUseCase = mockk()
+    private val taskRepository: TaskRepository = mockk(relaxed = true)
     private val testDispatcher = StandardTestDispatcher()
     private lateinit var viewModel: TaskViewModel
 
@@ -37,7 +39,7 @@ class TaskViewModelTest {
     fun setup() {
         Dispatchers.setMain(testDispatcher)
         every { getTasksUseCase() } returns flowOf(Result.Success(emptyList()))
-        viewModel = TaskViewModel(getTasksUseCase, createTaskUseCase, updateTaskStatusUseCase)
+        viewModel = TaskViewModel(getTasksUseCase, createTaskUseCase, updateTaskStatusUseCase, taskRepository)
     }
 
     @After
@@ -52,7 +54,7 @@ class TaskViewModelTest {
         )
         every { getTasksUseCase() } returns flowOf(Result.Success(tasks))
 
-        viewModel = TaskViewModel(getTasksUseCase, createTaskUseCase, updateTaskStatusUseCase)
+        viewModel = TaskViewModel(getTasksUseCase, createTaskUseCase, updateTaskStatusUseCase, taskRepository)
 
         viewModel.uiState.test {
             assertEquals(TaskListUiState.Loading, awaitItem())

@@ -3,6 +3,8 @@ package com.nrup.devtrack.feature.project
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.nrup.devtrack.core.common.Result
+import com.nrup.devtrack.domain.model.Project
+import com.nrup.devtrack.domain.repository.ProjectRepository
 import com.nrup.devtrack.domain.usecase.CreateProjectUseCase
 import com.nrup.devtrack.domain.usecase.GetProjectsUseCase
 import dagger.hilt.android.lifecycle.HiltViewModel
@@ -16,12 +18,13 @@ import kotlinx.coroutines.launch
 import javax.inject.Inject
 
 /**
- * ViewModel managing project list observation, search filtering, and project creation actions.
+ * ViewModel managing project list observation, search filtering, CRUD mutations, and synchronization.
  */
 @HiltViewModel
 class ProjectViewModel @Inject constructor(
     private val getProjectsUseCase: GetProjectsUseCase,
-    private val createProjectUseCase: CreateProjectUseCase
+    private val createProjectUseCase: CreateProjectUseCase,
+    private val projectRepository: ProjectRepository
 ) : ViewModel() {
 
     private val _searchQuery = MutableStateFlow("")
@@ -68,6 +71,19 @@ class ProjectViewModel @Inject constructor(
                 is Result.Error -> onError(result.message ?: "Failed to create project")
                 is Result.Loading -> {}
             }
+        }
+    }
+
+    fun updateProject(project: Project, onSuccess: () -> Unit) {
+        viewModelScope.launch {
+            projectRepository.updateProject(project)
+            onSuccess()
+        }
+    }
+
+    fun deleteProject(projectId: String) {
+        viewModelScope.launch {
+            projectRepository.deleteProject(projectId)
         }
     }
 }

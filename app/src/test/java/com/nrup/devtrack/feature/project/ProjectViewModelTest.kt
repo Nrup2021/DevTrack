@@ -3,6 +3,7 @@ package com.nrup.devtrack.feature.project
 import app.cash.turbine.test
 import com.nrup.devtrack.core.common.Result
 import com.nrup.devtrack.domain.model.Project
+import com.nrup.devtrack.domain.repository.ProjectRepository
 import com.nrup.devtrack.domain.usecase.CreateProjectUseCase
 import com.nrup.devtrack.domain.usecase.GetProjectsUseCase
 import io.mockk.every
@@ -28,6 +29,7 @@ class ProjectViewModelTest {
 
     private val getProjectsUseCase: GetProjectsUseCase = mockk()
     private val createProjectUseCase: CreateProjectUseCase = mockk()
+    private val projectRepository: ProjectRepository = mockk(relaxed = true)
     private val testDispatcher = StandardTestDispatcher()
     private lateinit var viewModel: ProjectViewModel
 
@@ -35,7 +37,7 @@ class ProjectViewModelTest {
     fun setup() {
         Dispatchers.setMain(testDispatcher)
         every { getProjectsUseCase() } returns flowOf(Result.Success(emptyList()))
-        viewModel = ProjectViewModel(getProjectsUseCase, createProjectUseCase)
+        viewModel = ProjectViewModel(getProjectsUseCase, createProjectUseCase, projectRepository)
     }
 
     @After
@@ -50,7 +52,7 @@ class ProjectViewModelTest {
         )
         every { getProjectsUseCase() } returns flowOf(Result.Success(projects))
 
-        viewModel = ProjectViewModel(getProjectsUseCase, createProjectUseCase)
+        viewModel = ProjectViewModel(getProjectsUseCase, createProjectUseCase, projectRepository)
 
         viewModel.uiState.test {
             assertEquals(ProjectListUiState.Loading, awaitItem())

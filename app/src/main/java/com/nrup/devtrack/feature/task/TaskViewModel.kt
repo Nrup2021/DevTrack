@@ -4,6 +4,8 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.nrup.devtrack.core.common.Result
 import com.nrup.devtrack.domain.model.TaskPriority
+import com.nrup.devtrack.domain.model.TaskStatus
+import com.nrup.devtrack.domain.repository.TaskRepository
 import com.nrup.devtrack.domain.usecase.CreateTaskUseCase
 import com.nrup.devtrack.domain.usecase.GetTasksUseCase
 import com.nrup.devtrack.domain.usecase.UpdateTaskStatusUseCase
@@ -16,13 +18,14 @@ import kotlinx.coroutines.launch
 import javax.inject.Inject
 
 /**
- * ViewModel managing task observation and task mutation actions.
+ * ViewModel managing task observation, status updates, deletion, and task creation actions.
  */
 @HiltViewModel
 class TaskViewModel @Inject constructor(
     private val getTasksUseCase: GetTasksUseCase,
     private val createTaskUseCase: CreateTaskUseCase,
-    private val updateTaskStatusUseCase: UpdateTaskStatusUseCase
+    private val updateTaskStatusUseCase: UpdateTaskStatusUseCase,
+    private val taskRepository: TaskRepository
 ) : ViewModel() {
 
     val uiState: StateFlow<TaskListUiState> = getTasksUseCase()
@@ -54,6 +57,18 @@ class TaskViewModel @Inject constructor(
                 is Result.Error -> onError(result.message ?: "Failed to create task")
                 is Result.Loading -> {}
             }
+        }
+    }
+
+    fun updateTaskStatus(taskId: String, status: TaskStatus) {
+        viewModelScope.launch {
+            updateTaskStatusUseCase(taskId, status)
+        }
+    }
+
+    fun deleteTask(taskId: String) {
+        viewModelScope.launch {
+            taskRepository.deleteTask(taskId)
         }
     }
 }

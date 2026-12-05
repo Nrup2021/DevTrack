@@ -9,11 +9,13 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material3.Button
+import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -23,27 +25,41 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.unit.dp
+import androidx.hilt.navigation.compose.hiltViewModel
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.nrup.devtrack.feature.auth.LoginUiState
+import com.nrup.devtrack.feature.auth.RegisterViewModel
 
 /**
- * Register Screen for creating a new DevTrack account with email regex validation.
+ * Register Screen for creating a new DevTrack account with persistent session storage.
  *
  * @param onRegisterSuccess Callback triggered upon successful registration.
  * @param onNavigateToLogin Callback for returning to login screen.
+ * @param viewModel Injected RegisterViewModel.
  * @param modifier Composable modifier.
  */
 @Composable
 fun RegisterScreen(
     onRegisterSuccess: () -> Unit,
     onNavigateToLogin: () -> Unit,
+    viewModel: RegisterViewModel = hiltViewModel(),
     modifier: Modifier = Modifier
 ) {
+    val uiState by viewModel.uiState.collectAsStateWithLifecycle()
     var name by remember { mutableStateOf("") }
     var email by remember { mutableStateOf("") }
     var password by remember { mutableStateOf("") }
     var errorMessage by remember { mutableStateOf<String?>(null) }
 
-    // Standard RFC 5322 compliant email regex pattern
     val emailRegex = "^[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\\.[A-Za-z]{2,6}$".toRegex()
+
+    LaunchedEffect(uiState) {
+        if (uiState is LoginUiState.Success) {
+            onRegisterSuccess()
+        } else if (uiState is LoginUiState.Error) {
+            errorMessage = (uiState as LoginUiState.Error).message
+        }
+    }
 
     Column(
         modifier = modifier
@@ -111,13 +127,21 @@ fun RegisterScreen(
                     password.length < 6 -> errorMessage = "Password must be at least 6 characters"
                     else -> {
                         errorMessage = null
-                        onRegisterSuccess()
+                        viewModel.register(name, email, password)
                     }
                 }
             },
+            enabled = uiState !is LoginUiState.Loading,
             modifier = Modifier.fillMaxWidth()
         ) {
-            Text(text = "Register")
+            if (uiState is LoginUiState.Loading) {
+                CircularProgressIndicator(
+                    color = MaterialTheme.colorScheme.onPrimary,
+                    modifier = Modifier.height(24.dp)
+                )
+            } else {
+                Text(text = "Register")
+            }
         }
 
         Spacer(modifier = Modifier.height(12.dp))

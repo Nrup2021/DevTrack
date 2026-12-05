@@ -1,5 +1,7 @@
 package com.nrup.devtrack.feature.project.ui
 
+import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -13,6 +15,7 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Add
+import androidx.compose.material.icons.filled.Delete
 import androidx.compose.material.icons.filled.Folder
 import androidx.compose.material.icons.filled.Search
 import androidx.compose.material3.AlertDialog
@@ -20,15 +23,19 @@ import androidx.compose.material3.Button
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.FloatingActionButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Scaffold
+import androidx.compose.material3.SwipeToDismissBox
+import androidx.compose.material3.SwipeToDismissBoxValue
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
+import androidx.compose.material3.rememberSwipeToDismissBoxState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -40,11 +47,12 @@ import androidx.compose.ui.unit.dp
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.nrup.devtrack.domain.model.Project
+import com.nrup.devtrack.domain.model.ProjectStatus
 import com.nrup.devtrack.feature.project.ProjectListUiState
 import com.nrup.devtrack.feature.project.ProjectViewModel
 
 /**
- * Project Management Screen displaying project search, project lists, progress, and a creation dialog with validation.
+ * Project Management Screen displaying project search, swipe-to-delete cards, and creation dialog.
  */
 @Composable
 fun ProjectListScreen(
@@ -135,7 +143,18 @@ fun ProjectListScreen(
                                 verticalArrangement = Arrangement.spacedBy(12.dp)
                             ) {
                                 items(state.projects, key = { it.id }) { project ->
-                                    ProjectItemCard(project = project)
+                                    SwipeableProjectItem(
+                                        project = project,
+                                        onDelete = { viewModel.deleteProject(project.id) },
+                                        onStatusToggle = {
+                                            val nextStatus = if (project.status == ProjectStatus.ACTIVE) ProjectStatus.COMPLETED else ProjectStatus.ACTIVE
+                                            val updated = project.copy(
+                                                status = nextStatus,
+                                                progress = if (nextStatus == ProjectStatus.COMPLETED) 1.0f else 0.0f
+                                            )
+                                            viewModel.updateProject(updated) {}
+                                        }
+                                    )
                                 }
                             }
                         }
@@ -160,9 +179,80 @@ fun ProjectListScreen(
     }
 }
 
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+fun SwipeableProjectItem(
+    project: Project,
+    onDelete: () -> Unit,
+    onStatusToggle: () -> Unit,
+    modifier: Modifier = Modifier
+) {
+    var showDeleteConfirm by remember { mutableStateOf(false) }
+    val dismissState = rememberSwipeToDismissBoxState(
+        confirmValueChange = { dismissValue ->
+            if (dismissValue == SwipeToDismissBoxValue.EndToStart || dismissValue == SwipeToDismissBoxValue.StartToEnd) {
+                showDeleteConfirm = true
+                false
+            } else {
+                false
+            }
+        }
+    )
+
+    SwipeToDismissBox(
+        state = dismissState,
+        backgroundContent = {
+            Box(
+                modifier = Modifier
+                    .fillMaxSize()
+                    .background(MaterialTheme.colorScheme.errorContainer)
+                    .padding(horizontal = 20.dp),
+                contentAlignment = Alignment.CenterEnd
+            ) {
+                Icon(
+                    imageVector = Icons.Filled.Delete,
+                    contentDescription = "Delete Project",
+                    tint = MaterialTheme.colorScheme.onErrorContainer
+                )
+            }
+        },
+        modifier = modifier
+    ) {
+        ProjectItemCard(
+            project = project,
+            onStatusToggle = onStatusToggle
+        )
+    }
+
+    if (showDeleteConfirm) {
+        AlertDialog(
+            onDismissRequest = { showDeleteConfirm = false },
+            title = { Text("Delete Project") },
+            text = { Text("Are you sure you want to delete '${project.name}' and all its tasks?") },
+            confirmButton = {
+                Button(
+                    onClick = {
+                        showDeleteConfirm = false
+                        onDelete()
+                    },
+                    colors = ButtonDefaultsButtonColors(containerColor = MaterialTheme.colorScheme.error)
+                ) {
+                    Text("Delete")
+                }
+            },
+            dismissButton = {
+                TextButton(onClick = { showDeleteConfirm = false }) {
+                    Text("Cancel")
+                }
+            }
+        )
+    }
+}
+
 @Composable
 fun ProjectItemCard(
     project: Project,
+    onStatusToggle: () -> Unit,
     modifier: Modifier = Modifier
 ) {
     Card(
@@ -188,7 +278,8 @@ fun ProjectItemCard(
                 )
                 Surface(
                     shape = MaterialTheme.shapes.small,
-                    color = MaterialTheme.colorScheme.primaryContainer
+                    color = MaterialTheme.colorScheme.primaryContainer,
+                    modifier = Modifier.clickable(onClick = onStatusToggle)
                 ) {
                     Text(
                         text = project.status.name,
@@ -286,3 +377,5 @@ fun CreateProjectDialog(
         }
     )
 }
+@Composable
+fun ButtonDefaultsButtonColors(containerColor: androidx.compose.ui.graphics.Color) = androidx.compose.material3.ButtonDefaults.buttonColors(containerColor = containerColor)
