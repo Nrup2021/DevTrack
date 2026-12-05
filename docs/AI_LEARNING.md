@@ -1,11 +1,11 @@
 # AI & Android Skills Learning Log
 
 ## Applied Skills Log
-- **Jetpack Compose UI Testing**:
-  - Implemented Compose UI tests using `createComposeRule()` to verify composable rendering, semantics nodes (`onNodeWithText`, `onNodeWithContentDescription`), and user interactions (`performTextInput`, `performClick`) without emulator overhead.
-
-- **Reactive Flow Combination (`combine`)**:
-  - Combined `GetProjectsUseCase()` Flow with `MutableStateFlow<String>` search query state to filter items instantly in ViewModels.
+- **R8 Code Shrinking & ProGuard Rules**:
+  - Configured custom keep rules (`proguard-rules.pro`) for Kotlinx Serialization annotations (`@Serializable`), Room entities/DAOs, Hilt workers/entrypoints, and Retrofit DTOs.
+  - Enabled resource shrinking and minification for production release builds.
+- **WorkManager Startup Initialization**:
+  - Learned how to remove `androidx.work.WorkManagerInitializer` using `tools:node="remove"` when implementing `Configuration.Provider` with a custom Hilt worker factory.
 
 ## Gemini Agent Mode Workflow Insights
-- `createComposeRule()` provides lightning-fast verification of UI component hierarchies and accessibility semantics.
+- Android Lint is an invaluable tool for catching initialization provider conflicts and security manifest configurations before release builds.

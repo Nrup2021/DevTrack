@@ -1,5 +1,10 @@
 # Changelog
 
+## [Milestone 13] - Quality & Optimization Audit (R8 & Security)
+- Configured R8 code shrinking and resource shrinking (`isMinifyEnabled = true`, `isShrinkResources = true`) in release build variant.
+- Created ProGuard keep rules (`proguard-rules.pro`) for Kotlinx Serialization, Room entities/DAOs, Hilt workers/entrypoints, and Retrofit DTOs.
+- Added internet permission (`android.permission.INTERNET`) and removed default WorkManager `InitializationProvider` from `AndroidManifest.xml` for custom Hilt worker factory initialization.
+
 ## [Milestone 12] - Comprehensive Test Suite & Compose UI Testing
 - Implemented Jetpack Compose UI tests (`LoginScreenTest`, `ProjectListScreenTest`) using `createComposeRule()` and semantics assertions to verify composable rendering and click/input interactions.
 
