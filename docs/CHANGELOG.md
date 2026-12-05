@@ -1,5 +1,10 @@
 # Changelog
 
+## [Milestone 14] - CI/CD, Product Flavors & v1.0.0 Release
+- Implemented GitHub Actions CI workflow (`.github/workflows/android.yml`) for automated builds and unit test execution on push/PR.
+- Configured product flavor dimensions (`environment`) with `dev`, `staging`, and `prod` flavors, custom application ID suffixes, and flavor-specific app names.
+- Created official release notes (`docs/RELEASE_NOTES.md`) for **v1.0.0**.
+
 ## [Milestone 13] - Quality & Optimization Audit (R8 & Security)
 - Configured R8 code shrinking and resource shrinking (`isMinifyEnabled = true`, `isShrinkResources = true`) in release build variant.
 - Created ProGuard keep rules (`proguard-rules.pro`) for Kotlinx Serialization, Room entities/DAOs, Hilt workers/entrypoints, and Retrofit DTOs.

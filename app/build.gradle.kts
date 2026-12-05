@@ -20,6 +20,24 @@ android {
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
     }
 
+    flavorDimensions += "environment"
+    productFlavors {
+        create("dev") {
+            dimension = "environment"
+            applicationIdSuffix = ".dev"
+            resValue("string", "app_name", "DevTrack (Dev)")
+        }
+        create("staging") {
+            dimension = "environment"
+            applicationIdSuffix = ".staging"
+            resValue("string", "app_name", "DevTrack (Staging)")
+        }
+        create("prod") {
+            dimension = "environment"
+            resValue("string", "app_name", "DevTrack")
+        }
+    }
+
     buildTypes {
         release {
             isMinifyEnabled = true
@@ -42,6 +60,7 @@ android {
 
     buildFeatures {
         compose = true
+        resValues = true
     }
 }
 
