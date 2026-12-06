@@ -29,6 +29,12 @@ interface ProjectDao {
     fun getProjectById(id: String): Flow<ProjectEntity?>
 
     /**
+     * Retrieves a single project entity by ID synchronously.
+     */
+    @Query("SELECT * FROM projects WHERE id = :id")
+    suspend fun getProjectEntitySync(id: String): ProjectEntity?
+
+    /**
      * Observes a project with its complete list of assigned tasks.
      *
      * Note: `@Transaction` annotation is required because Room performs multiple underlying queries

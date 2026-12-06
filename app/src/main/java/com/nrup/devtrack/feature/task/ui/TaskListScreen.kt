@@ -52,6 +52,7 @@ import com.nrup.devtrack.core.designsystem.theme.PriorityLow
 import com.nrup.devtrack.core.designsystem.theme.PriorityMedium
 import com.nrup.devtrack.core.designsystem.theme.PriorityUrgent
 import com.nrup.devtrack.domain.model.Project
+import com.nrup.devtrack.domain.model.ProjectStatus
 import com.nrup.devtrack.domain.model.Task
 import com.nrup.devtrack.domain.model.TaskPriority
 import com.nrup.devtrack.domain.model.TaskStatus
@@ -72,13 +73,14 @@ fun TaskListScreen(
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
     val projectState by projectViewModel.uiState.collectAsStateWithLifecycle()
     val projects = (projectState as? ProjectListUiState.Success)?.projects ?: emptyList()
+    val activeProjects = projects.filter { it.status != ProjectStatus.COMPLETED }
 
     var showCreateDialog by remember { mutableStateOf(false) }
 
     Scaffold(
         floatingActionButton = {
-            // Hide FAB if no projects are available
-            if (projects.isNotEmpty()) {
+            // Hide FAB if no active projects are available
+            if (activeProjects.isNotEmpty()) {
                 FloatingActionButton(
                     onClick = { showCreateDialog = true },
                     containerColor = MaterialTheme.colorScheme.primaryContainer,
@@ -131,10 +133,10 @@ fun TaskListScreen(
                             )
                             Spacer(modifier = Modifier.height(8.dp))
                             Text(
-                                text = if (projects.isEmpty()) {
-                                    "No projects available. Please create a project first in the Projects tab before adding tasks."
+                                text = if (activeProjects.isEmpty()) {
+                                    "No active projects available. Please create an active project first in the Projects tab before adding tasks."
                                 } else {
-                                    "Tap the + button below to create your first task and assign it to a project."
+                                    "Tap the + button below to create your first task and assign it to an active project."
                                 },
                                 style = MaterialTheme.typography.bodyMedium,
                                 color = MaterialTheme.colorScheme.onSurfaceVariant
@@ -271,10 +273,16 @@ fun TaskItemCard(
         TaskPriority.URGENT -> PriorityUrgent
     }
 
+    val isCompleted = task.status == TaskStatus.COMPLETED
+
     Card(
-        elevation = CardDefaults.cardElevation(defaultElevation = 2.dp),
+        elevation = CardDefaults.cardElevation(defaultElevation = if (isCompleted) 1.dp else 2.dp),
         colors = CardDefaults.cardColors(
-            containerColor = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.5f)
+            containerColor = if (isCompleted) {
+                MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.4f)
+            } else {
+                MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.7f)
+            }
         ),
         modifier = modifier.fillMaxWidth()
     ) {
@@ -311,16 +319,32 @@ fun TaskItemCard(
                 color = MaterialTheme.colorScheme.onSurfaceVariant
             )
             Spacer(modifier = Modifier.height(12.dp))
-            Surface(
-                shape = MaterialTheme.shapes.small,
-                color = MaterialTheme.colorScheme.primaryContainer,
-                modifier = Modifier.clickable(onClick = onStatusToggle)
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.SpaceBetween,
+                verticalAlignment = Alignment.CenterVertically
             ) {
-                Text(
-                    text = task.status.name,
-                    style = MaterialTheme.typography.labelSmall,
-                    modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp)
-                )
+                Surface(
+                    shape = MaterialTheme.shapes.small,
+                    color = if (isCompleted) MaterialTheme.colorScheme.tertiaryContainer else MaterialTheme.colorScheme.primaryContainer,
+                    modifier = Modifier.clickable(onClick = onStatusToggle)
+                ) {
+                    Text(
+                        text = task.status.name,
+                        style = MaterialTheme.typography.labelSmall,
+                        modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp)
+                    )
+                }
+                Surface(
+                    shape = MaterialTheme.shapes.small,
+                    color = if (task.isSynced) MaterialTheme.colorScheme.tertiaryContainer else MaterialTheme.colorScheme.secondaryContainer
+                ) {
+                    Text(
+                        text = if (task.isSynced) "Synced" else "Pending Sync",
+                        style = MaterialTheme.typography.labelSmall,
+                        modifier = Modifier.padding(horizontal = 6.dp, vertical = 2.dp)
+                    )
+                }
             }
         }
     }
@@ -332,22 +356,23 @@ fun CreateTaskDialog(
     onDismiss: () -> Unit,
     onCreate: (String, String, String, TaskPriority) -> Unit
 ) {
-    var selectedProjectId by remember { mutableStateOf(projects.firstOrNull()?.id ?: "") }
+    val activeProjects = projects.filter { it.status != ProjectStatus.COMPLETED }
+    var selectedProjectId by remember { mutableStateOf(activeProjects.firstOrNull()?.id ?: "") }
     var title by remember { mutableStateOf("") }
     var description by remember { mutableStateOf("") }
     var errorMessage by remember { mutableStateOf<String?>(null) }
     var dropdownExpanded by remember { mutableStateOf(false) }
 
-    val selectedProjectName = projects.find { it.id == selectedProjectId }?.name ?: "Select Project"
+    val selectedProjectName = activeProjects.find { it.id == selectedProjectId }?.name ?: "Select Project"
 
     AlertDialog(
         onDismissRequest = onDismiss,
         title = { Text("Create New Task") },
         text = {
             Column {
-                if (projects.isEmpty()) {
+                if (activeProjects.isEmpty()) {
                     Text(
-                        text = "Warning: No projects exist. Please create a project first.",
+                        text = "Warning: No active projects exist. Please create an active project first.",
                         color = MaterialTheme.colorScheme.error,
                         style = MaterialTheme.typography.bodyMedium
                     )
@@ -365,7 +390,7 @@ fun CreateTaskDialog(
                             expanded = dropdownExpanded,
                             onDismissRequest = { dropdownExpanded = false }
                         ) {
-                            projects.forEach { project ->
+                            activeProjects.forEach { project ->
                                 DropdownMenuItem(
                                     text = { Text(project.name) },
                                     onClick = {
@@ -410,7 +435,7 @@ fun CreateTaskDialog(
             Button(
                 onClick = {
                     when {
-                        projects.isEmpty() -> errorMessage = "Please create a project before adding tasks"
+                        activeProjects.isEmpty() -> errorMessage = "Please create an active project before adding tasks"
                         selectedProjectId.isBlank() -> errorMessage = "Please select a project"
                         title.isBlank() -> errorMessage = "Task title cannot be empty"
                         else -> onCreate(selectedProjectId, title, description, TaskPriority.MEDIUM)

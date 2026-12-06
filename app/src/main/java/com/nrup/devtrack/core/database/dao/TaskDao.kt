@@ -21,6 +21,12 @@ interface TaskDao {
     fun getTasksForProject(projectId: String): Flow<List<TaskEntity>>
 
     /**
+     * Retrieves all task entities for a specific project synchronously.
+     */
+    @Query("SELECT * FROM tasks WHERE projectId = :projectId")
+    suspend fun getTaskEntitiesForProjectSync(projectId: String): List<TaskEntity>
+
+    /**
      * Observes all tasks across all projects.
      */
     @Query("SELECT * FROM tasks ORDER BY dueDate ASC")

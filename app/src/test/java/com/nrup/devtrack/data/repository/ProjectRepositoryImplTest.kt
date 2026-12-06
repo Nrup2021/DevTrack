@@ -4,6 +4,7 @@ import app.cash.turbine.test
 import com.nrup.devtrack.core.common.Result
 import com.nrup.devtrack.core.common.dispatcher.DispatcherProvider
 import com.nrup.devtrack.core.database.dao.ProjectDao
+import com.nrup.devtrack.core.database.dao.TaskDao
 import com.nrup.devtrack.core.database.entity.ProjectEntity
 import com.nrup.devtrack.core.network.dto.ProjectDto
 import com.nrup.devtrack.data.remote.ProjectRemoteDataSource
@@ -27,6 +28,7 @@ import org.junit.Test
 class ProjectRepositoryImplTest {
 
     private val projectDao: ProjectDao = mockk(relaxed = true)
+    private val taskDao: TaskDao = mockk(relaxed = true)
     private val projectRemoteDataSource: ProjectRemoteDataSource = mockk(relaxed = true)
     private val testDispatcher = UnconfinedTestDispatcher()
     private val dispatcherProvider: DispatcherProvider = mockk {
@@ -38,7 +40,7 @@ class ProjectRepositoryImplTest {
 
     @Before
     fun setup() {
-        repository = ProjectRepositoryImpl(projectDao, projectRemoteDataSource, dispatcherProvider)
+        repository = ProjectRepositoryImpl(projectDao, taskDao, projectRemoteDataSource, dispatcherProvider)
     }
 
     @Test

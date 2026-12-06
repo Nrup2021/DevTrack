@@ -12,6 +12,7 @@ package com.nrup.devtrack.domain.model
  * @property dueDate Optional due date epoch timestamp in milliseconds.
  * @property createdAt Creation timestamp.
  * @property updatedAt Last modification timestamp.
+ * @property isSynced Sync status with remote REST API.
  */
 data class Task(
     val id: String,
@@ -22,7 +23,8 @@ data class Task(
     val status: TaskStatus = TaskStatus.TODO,
     val dueDate: Long? = null,
     val createdAt: Long = System.currentTimeMillis(),
-    val updatedAt: Long = System.currentTimeMillis()
+    val updatedAt: Long = System.currentTimeMillis(),
+    val isSynced: Boolean = true
 ) {
     /**
      * Checks whether the task is completed.

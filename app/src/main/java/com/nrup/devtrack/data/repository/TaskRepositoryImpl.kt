@@ -2,11 +2,13 @@ package com.nrup.devtrack.data.repository
 
 import com.nrup.devtrack.core.common.Result
 import com.nrup.devtrack.core.common.dispatcher.DispatcherProvider
+import com.nrup.devtrack.core.database.dao.ProjectDao
 import com.nrup.devtrack.core.database.dao.TaskDao
 import com.nrup.devtrack.data.mapper.toDomain
 import com.nrup.devtrack.data.mapper.toDto
 import com.nrup.devtrack.data.mapper.toEntity
 import com.nrup.devtrack.data.remote.TaskRemoteDataSource
+import com.nrup.devtrack.domain.model.ProjectStatus
 import com.nrup.devtrack.domain.model.Task
 import com.nrup.devtrack.domain.model.TaskPriority
 import com.nrup.devtrack.domain.model.TaskStatus
@@ -20,11 +22,12 @@ import javax.inject.Inject
 import javax.inject.Singleton
 
 /**
- * Concrete implementation of [TaskRepository] implementing the **Offline-First** architecture pattern.
+ * Concrete implementation of [TaskRepository] implementing the **Offline-First** architecture pattern with reverse project auto-completion.
  */
 @Singleton
 class TaskRepositoryImpl @Inject constructor(
     private val taskDao: TaskDao,
+    private val projectDao: ProjectDao,
     private val taskRemoteDataSource: TaskRemoteDataSource,
     private val dispatcherProvider: DispatcherProvider
 ) : TaskRepository {
@@ -69,10 +72,9 @@ class TaskRepositoryImpl @Inject constructor(
                 updatedAt = currentTime
             )
 
-            // Save locally with isSynced = true
-            taskDao.insertTask(task.toEntity(isSynced = true))
+            // Save locally with isSynced = false (Pending Sync)
+            taskDao.insertTask(task.toEntity(isSynced = false))
 
-            // Attempt remote sync
             when (val remoteResult = taskRemoteDataSource.createTask(task.toEntity(isSynced = true).toDto())) {
                 is Result.Success -> {
                     taskDao.insertTask(remoteResult.data.toEntity(isSynced = true))
@@ -90,8 +92,38 @@ class TaskRepositoryImpl @Inject constructor(
         return withContext(dispatcherProvider.io) {
             val taskEntity = taskDao.getTaskEntityById(taskId)
             if (taskEntity != null) {
-                val updated = taskEntity.copy(status = status, updatedAt = System.currentTimeMillis(), isSynced = true)
+                val updated = taskEntity.copy(status = status, updatedAt = System.currentTimeMillis(), isSynced = false)
                 taskDao.insertTask(updated)
+
+                // Check if all tasks in the project are completed -> Auto-complete project
+                val projectId = taskEntity.projectId
+                val projectTasks = taskDao.getTaskEntitiesForProjectSync(projectId)
+                if (projectTasks.isNotEmpty() && projectTasks.all { it.status == TaskStatus.COMPLETED }) {
+                    val projectEntity = projectDao.getProjectEntitySync(projectId)
+                    if (projectEntity != null && projectEntity.status != ProjectStatus.COMPLETED) {
+                        projectDao.updateProject(
+                            projectEntity.copy(
+                                status = ProjectStatus.COMPLETED,
+                                progress = 1.0f,
+                                updatedAt = System.currentTimeMillis(),
+                                isSynced = false
+                            )
+                        )
+                    }
+                } else if (projectTasks.isNotEmpty()) {
+                    val completedCount = projectTasks.count { it.status == TaskStatus.COMPLETED }
+                    val ratio = completedCount.toFloat() / projectTasks.size.toFloat()
+                    val projectEntity = projectDao.getProjectEntitySync(projectId)
+                    if (projectEntity != null && projectEntity.status != ProjectStatus.COMPLETED) {
+                        projectDao.updateProject(
+                            projectEntity.copy(
+                                progress = ratio,
+                                updatedAt = System.currentTimeMillis(),
+                                isSynced = false
+                            )
+                        )
+                    }
+                }
             }
             Result.Success(Unit)
         }

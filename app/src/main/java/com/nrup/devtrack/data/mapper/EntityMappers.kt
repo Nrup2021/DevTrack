@@ -62,7 +62,8 @@ fun TaskEntity.toDomain(): Task = Task(
     status = status,
     dueDate = dueDate,
     createdAt = createdAt,
-    updatedAt = updatedAt
+    updatedAt = updatedAt,
+    isSynced = isSynced
 )
 
 fun Task.toEntity(isSynced: Boolean = true): TaskEntity = TaskEntity(
