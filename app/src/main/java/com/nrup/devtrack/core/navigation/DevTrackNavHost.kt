@@ -13,6 +13,7 @@ import com.nrup.devtrack.feature.auth.ui.RegisterScreen
 import com.nrup.devtrack.feature.dashboard.ui.DashboardScreen
 import com.nrup.devtrack.feature.project.ui.ProjectDetailScreen
 import com.nrup.devtrack.feature.project.ui.ProjectListScreen
+import com.nrup.devtrack.feature.settings.ui.ChangePasswordScreen
 import com.nrup.devtrack.feature.settings.ui.SettingsScreen
 import com.nrup.devtrack.feature.task.ui.TaskListScreen
 
@@ -92,7 +93,15 @@ fun DevTrackNavHost(
                     navController.navigate(Screen.Login.route) {
                         popUpTo(0) { inclusive = true }
                     }
+                },
+                onNavigateToChangePassword = {
+                    navController.navigate(Screen.ChangePassword.route)
                 }
+            )
+        }
+        composable(Screen.ChangePassword.route) {
+            ChangePasswordScreen(
+                onNavigateBack = { navController.popBackStack() }
             )
         }
     }
