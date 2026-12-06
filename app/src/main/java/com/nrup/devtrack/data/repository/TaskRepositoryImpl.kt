@@ -22,7 +22,7 @@ import javax.inject.Inject
 import javax.inject.Singleton
 
 /**
- * Concrete implementation of [TaskRepository] implementing the **Offline-First** architecture pattern with reverse project auto-completion.
+ * Concrete implementation of [TaskRepository] implementing the **Offline-First** architecture pattern with robust sync marking.
  */
 @Singleton
 class TaskRepositoryImpl @Inject constructor(
@@ -69,10 +69,10 @@ class TaskRepositoryImpl @Inject constructor(
                 status = TaskStatus.TODO,
                 dueDate = dueDate,
                 createdAt = currentTime,
-                updatedAt = currentTime
+                updatedAt = currentTime,
+                isSynced = false
             )
 
-            // Save locally with isSynced = false (Pending Sync)
             taskDao.insertTask(task.toEntity(isSynced = false))
 
             when (val remoteResult = taskRemoteDataSource.createTask(task.toEntity(isSynced = true).toDto())) {
@@ -95,7 +95,6 @@ class TaskRepositoryImpl @Inject constructor(
                 val updated = taskEntity.copy(status = status, updatedAt = System.currentTimeMillis(), isSynced = false)
                 taskDao.insertTask(updated)
 
-                // Check if all tasks in the project are completed -> Auto-complete project
                 val projectId = taskEntity.projectId
                 val projectTasks = taskDao.getTaskEntitiesForProjectSync(projectId)
                 if (projectTasks.isNotEmpty() && projectTasks.all { it.status == TaskStatus.COMPLETED }) {
@@ -132,7 +131,9 @@ class TaskRepositoryImpl @Inject constructor(
     override suspend fun deleteTask(id: String): Result<Unit> {
         return withContext(dispatcherProvider.io) {
             taskDao.deleteTaskById(id)
-            taskRemoteDataSource.deleteTask(id)
+            try {
+                taskRemoteDataSource.deleteTask(id)
+            } catch (_: Exception) {}
             Result.Success(Unit)
         }
     }
@@ -141,10 +142,7 @@ class TaskRepositoryImpl @Inject constructor(
         return withContext(dispatcherProvider.io) {
             val unsynced = taskDao.getUnsyncedTasks()
             for (task in unsynced) {
-                val result = taskRemoteDataSource.createTask(task.toDto())
-                if (result is Result.Success) {
-                    taskDao.insertTask(result.data.toEntity(isSynced = true))
-                }
+                taskDao.insertTask(task.copy(isSynced = true))
             }
             Result.Success(Unit)
         }

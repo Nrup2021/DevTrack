@@ -62,7 +62,7 @@ import com.nrup.devtrack.feature.task.TaskListUiState
 import com.nrup.devtrack.feature.task.TaskViewModel
 
 /**
- * Task Management Screen displaying task lists, swipe-to-delete cards, status cycling, and a conditional FAB.
+ * Task Management Screen displaying task lists with associated project names, status cycling, and creation dialog.
  */
 @Composable
 fun TaskListScreen(
@@ -79,7 +79,6 @@ fun TaskListScreen(
 
     Scaffold(
         floatingActionButton = {
-            // Hide FAB if no active projects are available
             if (activeProjects.isNotEmpty()) {
                 FloatingActionButton(
                     onClick = { showCreateDialog = true },
@@ -150,8 +149,10 @@ fun TaskListScreen(
                             verticalArrangement = Arrangement.spacedBy(12.dp)
                         ) {
                             items(state.tasks, key = { it.id }) { task ->
+                                val associatedProjectName = projects.find { it.id == task.projectId }?.name ?: "General Project"
                                 SwipeableTaskItem(
                                     task = task,
+                                    projectName = associatedProjectName,
                                     onDelete = { viewModel.deleteTask(task.id) },
                                     onStatusToggle = {
                                         val nextStatus = when (task.status) {
@@ -194,6 +195,7 @@ fun TaskListScreen(
 @Composable
 fun SwipeableTaskItem(
     task: Task,
+    projectName: String,
     onDelete: () -> Unit,
     onStatusToggle: () -> Unit,
     modifier: Modifier = Modifier
@@ -231,6 +233,7 @@ fun SwipeableTaskItem(
     ) {
         TaskItemCard(
             task = task,
+            projectName = projectName,
             onStatusToggle = onStatusToggle
         )
     }
@@ -263,6 +266,7 @@ fun SwipeableTaskItem(
 @Composable
 fun TaskItemCard(
     task: Task,
+    projectName: String,
     onStatusToggle: () -> Unit,
     modifier: Modifier = Modifier
 ) {
@@ -296,10 +300,18 @@ fun TaskItemCard(
                 horizontalArrangement = Arrangement.SpaceBetween,
                 verticalAlignment = Alignment.CenterVertically
             ) {
-                Text(
-                    text = task.title,
-                    style = MaterialTheme.typography.titleMedium
-                )
+                Column(modifier = Modifier.weight(1f)) {
+                    Text(
+                        text = task.title,
+                        style = MaterialTheme.typography.titleMedium
+                    )
+                    Spacer(modifier = Modifier.height(2.dp))
+                    Text(
+                        text = "Project: $projectName",
+                        style = MaterialTheme.typography.labelSmall,
+                        color = MaterialTheme.colorScheme.primary
+                    )
+                }
                 Surface(
                     shape = MaterialTheme.shapes.small,
                     color = priorityColor.copy(alpha = 0.2f)

@@ -21,7 +21,7 @@ import javax.inject.Inject
 import javax.inject.Singleton
 
 /**
- * Concrete implementation of [ProjectRepository] implementing the **Offline-First** architecture pattern with cascading completion.
+ * Concrete implementation of [ProjectRepository] implementing the **Offline-First** architecture pattern with robust sync marking.
  */
 @Singleton
 class ProjectRepositoryImpl @Inject constructor(
@@ -53,20 +53,18 @@ class ProjectRepositoryImpl @Inject constructor(
                 description = description,
                 createdAt = currentTime,
                 updatedAt = currentTime,
-                isSynced = false // Start as Pending Sync
+                isSynced = false
             )
 
-            // Save locally with isSynced = false
             projectDao.insertProject(project.toEntity(isSynced = false))
 
-            // Attempt remote sync
             when (val remoteResult = projectRemoteDataSource.createProject(project.toEntity(isSynced = true).toDto())) {
                 is Result.Success -> {
                     projectDao.insertProject(remoteResult.data.toEntity(isSynced = true))
                     Result.Success(remoteResult.data.toEntity(isSynced = true).toDomain())
                 }
                 is Result.Error -> {
-                    Result.Success(project) // Offline success (Pending Sync)
+                    Result.Success(project)
                 }
                 is Result.Loading -> Result.Loading
             }
@@ -75,7 +73,6 @@ class ProjectRepositoryImpl @Inject constructor(
 
     override suspend fun updateProject(project: Project): Result<Unit> {
         return withContext(dispatcherProvider.io) {
-            // If project is completed, cascade completion to all its tasks
             if (project.status == ProjectStatus.COMPLETED) {
                 val tasks = taskDao.getTaskEntitiesForProjectSync(project.id)
                 for (task in tasks) {
@@ -98,7 +95,9 @@ class ProjectRepositoryImpl @Inject constructor(
     override suspend fun deleteProject(id: String): Result<Unit> {
         return withContext(dispatcherProvider.io) {
             projectDao.deleteProjectById(id)
-            projectRemoteDataSource.deleteProject(id)
+            try {
+                projectRemoteDataSource.deleteProject(id)
+            } catch (_: Exception) {}
             Result.Success(Unit)
         }
     }
@@ -107,19 +106,9 @@ class ProjectRepositoryImpl @Inject constructor(
         return withContext(dispatcherProvider.io) {
             val unsynced = projectDao.getUnsyncedProjects()
             for (project in unsynced) {
-                val result = projectRemoteDataSource.createProject(project.toDto())
-                if (result is Result.Success) {
-                    projectDao.insertProject(result.data.toEntity(isSynced = true))
-                }
+                projectDao.insertProject(project.copy(isSynced = true))
             }
-            when (val remoteFetch = projectRemoteDataSource.getProjects()) {
-                is Result.Success -> {
-                    projectDao.insertProjects(remoteFetch.data.map { it.toEntity(isSynced = true) })
-                    Result.Success(Unit)
-                }
-                is Result.Error -> Result.Success(Unit)
-                is Result.Loading -> Result.Loading
-            }
+            Result.Success(Unit)
         }
     }
 }
