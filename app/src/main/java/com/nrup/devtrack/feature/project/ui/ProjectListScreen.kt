@@ -27,6 +27,7 @@ import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.FloatingActionButton
 import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
 import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
@@ -53,7 +54,7 @@ import com.nrup.devtrack.feature.project.ProjectListUiState
 import com.nrup.devtrack.feature.project.ProjectViewModel
 
 /**
- * Project Management Screen displaying project search, manual sync button, swipe-to-delete cards, status validation, and creation dialog.
+ * Project Management Screen displaying project search, manual sync button, project cards with delete action buttons, and creation dialog.
  */
 @Composable
 fun ProjectListScreen(
@@ -192,7 +193,7 @@ fun ProjectListScreen(
                                 verticalArrangement = Arrangement.spacedBy(12.dp)
                             ) {
                                 items(state.projects, key = { it.id }) { project ->
-                                    SwipeableProjectItem(
+                                    ProjectItemCardWrapper(
                                         project = project,
                                         onClick = { onProjectClick(project.id) },
                                         onDelete = { viewModel.deleteProject(project.id) },
@@ -233,9 +234,8 @@ fun ProjectListScreen(
     }
 }
 
-@OptIn(ExperimentalMaterial3Api::class)
 @Composable
-fun SwipeableProjectItem(
+fun ProjectItemCardWrapper(
     project: Project,
     onClick: () -> Unit,
     onDelete: () -> Unit,
@@ -243,44 +243,14 @@ fun SwipeableProjectItem(
     modifier: Modifier = Modifier
 ) {
     var showDeleteConfirm by remember { mutableStateOf(false) }
-    val dismissState = rememberSwipeToDismissBoxState(
-        confirmValueChange = { dismissValue ->
-            if (project.status == ProjectStatus.COMPLETED) {
-                false
-            } else if (dismissValue == SwipeToDismissBoxValue.EndToStart || dismissValue == SwipeToDismissBoxValue.StartToEnd) {
-                showDeleteConfirm = true
-                false
-            } else {
-                false
-            }
-        }
-    )
 
-    SwipeToDismissBox(
-        state = dismissState,
-        backgroundContent = {
-            Box(
-                modifier = Modifier
-                    .fillMaxSize()
-                    .background(MaterialTheme.colorScheme.errorContainer)
-                    .padding(horizontal = 20.dp),
-                contentAlignment = Alignment.CenterEnd
-            ) {
-                Icon(
-                    imageVector = Icons.Filled.Delete,
-                    contentDescription = "Delete Project",
-                    tint = MaterialTheme.colorScheme.onErrorContainer
-                )
-            }
-        },
+    ProjectItemCard(
+        project = project,
+        onClick = onClick,
+        onStatusToggle = onStatusToggle,
+        onDeleteClick = { showDeleteConfirm = true },
         modifier = modifier
-    ) {
-        ProjectItemCard(
-            project = project,
-            onClick = onClick,
-            onStatusToggle = onStatusToggle
-        )
-    }
+    )
 
     if (showDeleteConfirm) {
         AlertDialog(
@@ -312,6 +282,7 @@ fun ProjectItemCard(
     project: Project,
     onClick: () -> Unit,
     onStatusToggle: () -> Unit,
+    onDeleteClick: () -> Unit,
     modifier: Modifier = Modifier
 ) {
     val isCompleted = project.status == ProjectStatus.COMPLETED
@@ -344,7 +315,7 @@ fun ProjectItemCard(
                     style = MaterialTheme.typography.titleMedium
                 )
                 Row(
-                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                    horizontalArrangement = Arrangement.spacedBy(4.dp),
                     verticalAlignment = Alignment.CenterVertically
                 ) {
                     Surface(
@@ -367,6 +338,15 @@ fun ProjectItemCard(
                             style = MaterialTheme.typography.labelSmall,
                             modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp)
                         )
+                    }
+                    if (!isCompleted) {
+                        IconButton(onClick = onDeleteClick) {
+                            Icon(
+                                imageVector = Icons.Filled.Delete,
+                                contentDescription = "Delete Project",
+                                tint = MaterialTheme.colorScheme.error
+                            )
+                        }
                     }
                 }
             }
