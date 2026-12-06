@@ -16,7 +16,6 @@ import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -27,7 +26,6 @@ import androidx.compose.ui.unit.dp
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.nrup.devtrack.core.common.Result
-import com.nrup.devtrack.core.designsystem.component.DevTrackTopAppBar
 import com.nrup.devtrack.domain.model.Task
 import com.nrup.devtrack.feature.project.ProjectDetailViewModel
 
@@ -48,25 +46,15 @@ fun ProjectDetailScreen(
 ) {
     val projectResult by viewModel.projectState.collectAsStateWithLifecycle()
 
-    Scaffold(
-        topBar = {
-            DevTrackTopAppBar(
-                title = when (projectResult) {
-                    is Result.Success -> (projectResult as Result.Success).data?.name ?: "Project Details"
-                    else -> "Project Details"
-                },
-                canNavigateBack = true,
-                onNavigateBack = onNavigateBack
-            )
-        },
-        modifier = modifier.fillMaxSize()
-    ) { innerPadding ->
+    Box(
+        modifier = modifier
+            .fillMaxSize()
+            .padding(16.dp)
+    ) {
         when (val result = projectResult) {
             is Result.Loading -> {
                 Box(
-                    modifier = Modifier
-                        .fillMaxSize()
-                        .padding(innerPadding),
+                    modifier = Modifier.fillMaxSize(),
                     contentAlignment = Alignment.Center
                 ) {
                     CircularProgressIndicator()
@@ -74,9 +62,7 @@ fun ProjectDetailScreen(
             }
             is Result.Error -> {
                 Box(
-                    modifier = Modifier
-                        .fillMaxSize()
-                        .padding(innerPadding),
+                    modifier = Modifier.fillMaxSize(),
                     contentAlignment = Alignment.Center
                 ) {
                     Text(
@@ -89,9 +75,7 @@ fun ProjectDetailScreen(
                 val project = result.data
                 if (project == null) {
                     Box(
-                        modifier = Modifier
-                            .fillMaxSize()
-                            .padding(innerPadding),
+                        modifier = Modifier.fillMaxSize(),
                         contentAlignment = Alignment.Center
                     ) {
                         Text(text = "Project not found")
@@ -99,10 +83,7 @@ fun ProjectDetailScreen(
                 } else {
                     val isCompleted = project.status.name == "COMPLETED"
                     Column(
-                        modifier = Modifier
-                            .fillMaxSize()
-                            .padding(innerPadding)
-                            .padding(16.dp),
+                        modifier = Modifier.fillMaxSize(),
                         verticalArrangement = Arrangement.spacedBy(16.dp)
                     ) {
                         Card(
