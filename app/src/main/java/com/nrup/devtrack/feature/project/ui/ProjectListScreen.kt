@@ -52,7 +52,7 @@ import com.nrup.devtrack.feature.project.ProjectListUiState
 import com.nrup.devtrack.feature.project.ProjectViewModel
 
 /**
- * Project Management Screen displaying project search, swipe-to-delete cards, and creation dialog.
+ * Project Management Screen displaying project search, swipe-to-delete cards, status validation, and creation dialog.
  */
 @Composable
 fun ProjectListScreen(
@@ -63,6 +63,7 @@ fun ProjectListScreen(
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
     val searchQuery by viewModel.searchQuery.collectAsStateWithLifecycle()
     var showCreateDialog by remember { mutableStateOf(false) }
+    var validationError by remember { mutableStateOf<String?>(null) }
 
     Scaffold(
         floatingActionButton = {
@@ -91,6 +92,30 @@ fun ProjectListScreen(
                 modifier = Modifier.fillMaxWidth()
             )
             Spacer(modifier = Modifier.height(16.dp))
+
+            if (validationError != null) {
+                Surface(
+                    shape = MaterialTheme.shapes.medium,
+                    color = MaterialTheme.colorScheme.errorContainer,
+                    modifier = Modifier.fillMaxWidth().padding(bottom = 12.dp)
+                ) {
+                    Row(
+                        modifier = Modifier.padding(12.dp),
+                        horizontalArrangement = Arrangement.SpaceBetween,
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        Text(
+                            text = validationError!!,
+                            color = MaterialTheme.colorScheme.onErrorContainer,
+                            style = MaterialTheme.typography.bodyMedium,
+                            modifier = Modifier.weight(1f)
+                        )
+                        TextButton(onClick = { validationError = null }) {
+                            Text("Dismiss", color = MaterialTheme.colorScheme.onErrorContainer)
+                        }
+                    }
+                }
+            }
 
             Box(
                 modifier = Modifier
@@ -133,7 +158,7 @@ fun ProjectListScreen(
                                 )
                                 Spacer(modifier = Modifier.height(8.dp))
                                 Text(
-                                    text = "Try adjusting your search query or tap + to create a project.",
+                                    text = "Try adjusting your search query or tap + to create a project and assign tasks.",
                                     style = MaterialTheme.typography.bodyMedium,
                                     color = MaterialTheme.colorScheme.onSurfaceVariant
                                 )
@@ -149,12 +174,17 @@ fun ProjectListScreen(
                                         onClick = { onProjectClick(project.id) },
                                         onDelete = { viewModel.deleteProject(project.id) },
                                         onStatusToggle = {
-                                            val nextStatus = if (project.status == ProjectStatus.ACTIVE) ProjectStatus.COMPLETED else ProjectStatus.ACTIVE
-                                            val updated = project.copy(
-                                                status = nextStatus,
-                                                progress = if (nextStatus == ProjectStatus.COMPLETED) 1.0f else 0.0f
-                                            )
-                                            viewModel.updateProject(updated) {}
+                                            if (project.status == ProjectStatus.COMPLETED) {
+                                                // Completed projects are locked
+                                                validationError = "Completed projects are locked and cannot be modified."
+                                            } else {
+                                                viewModel.updateProjectStatus(
+                                                    project = project,
+                                                    targetStatus = ProjectStatus.COMPLETED,
+                                                    onSuccess = { validationError = null },
+                                                    onError = { err -> validationError = err }
+                                                )
+                                            }
                                         }
                                     )
                                 }
@@ -193,7 +223,9 @@ fun SwipeableProjectItem(
     var showDeleteConfirm by remember { mutableStateOf(false) }
     val dismissState = rememberSwipeToDismissBoxState(
         confirmValueChange = { dismissValue ->
-            if (dismissValue == SwipeToDismissBoxValue.EndToStart || dismissValue == SwipeToDismissBoxValue.StartToEnd) {
+            if (project.status == ProjectStatus.COMPLETED) {
+                false // Locked against deletion if completed
+            } else if (dismissValue == SwipeToDismissBoxValue.EndToStart || dismissValue == SwipeToDismissBoxValue.StartToEnd) {
                 showDeleteConfirm = true
                 false
             } else {
@@ -260,10 +292,16 @@ fun ProjectItemCard(
     onStatusToggle: () -> Unit,
     modifier: Modifier = Modifier
 ) {
+    val isCompleted = project.status == ProjectStatus.COMPLETED
+
     Card(
-        elevation = CardDefaults.cardElevation(defaultElevation = 2.dp),
+        elevation = CardDefaults.cardElevation(defaultElevation = if (isCompleted) 1.dp else 2.dp),
         colors = CardDefaults.cardColors(
-            containerColor = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.5f)
+            containerColor = if (isCompleted) {
+                MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.3f)
+            } else {
+                MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.7f)
+            }
         ),
         modifier = modifier
             .fillMaxWidth()
@@ -300,11 +338,11 @@ fun ProjectItemCard(
                     }
                     Surface(
                         shape = MaterialTheme.shapes.small,
-                        color = MaterialTheme.colorScheme.primaryContainer,
-                        modifier = Modifier.clickable(onClick = onStatusToggle)
+                        color = if (isCompleted) MaterialTheme.colorScheme.surfaceVariant else MaterialTheme.colorScheme.primaryContainer,
+                        modifier = Modifier.clickable(enabled = !isCompleted, onClick = onStatusToggle)
                     ) {
                         Text(
-                            text = project.status.name,
+                            text = if (isCompleted) "Completed (Locked)" else project.status.name,
                             style = MaterialTheme.typography.labelSmall,
                             modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp)
                         )

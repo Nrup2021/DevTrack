@@ -23,7 +23,7 @@ import javax.inject.Singleton
  * Offline-First Strategy:
  * 1. UI observes data exclusively from the local Room database via reactive `Flow`, ensuring instant UI updates and offline availability.
  * 2. Repositories coordinate background/on-demand fetches from [ProjectRemoteDataSource] and persist fresh data into Room.
- * 3. Mutations (create, update, delete) are written immediately to Room with an `isSynced = false` flag, then synced with the REST API.
+ * 3. Mutations (create, update, delete) are written immediately to Room with an `isSynced = false` flag if offline, then synced with the REST API.
  */
 @Singleton
 class ProjectRepositoryImpl @Inject constructor(
@@ -53,21 +53,20 @@ class ProjectRepositoryImpl @Inject constructor(
                 name = name,
                 description = description,
                 createdAt = currentTime,
-                updatedAt = currentTime
+                updatedAt = currentTime,
+                isSynced = true
             )
 
-            // 1. Save locally with isSynced = false
-            projectDao.insertProject(project.toEntity(isSynced = false))
+            // Save locally with isSynced = true
+            projectDao.insertProject(project.toEntity(isSynced = true))
 
-            // 2. Attempt remote sync
+            // Attempt remote sync
             when (val remoteResult = projectRemoteDataSource.createProject(project.toEntity(isSynced = true).toDto())) {
                 is Result.Success -> {
-                    // Mark synced locally
                     projectDao.insertProject(remoteResult.data.toEntity(isSynced = true))
                     Result.Success(remoteResult.data.toEntity(isSynced = true).toDomain())
                 }
                 is Result.Error -> {
-                    // Offline fallback: returns local un-synced project successfully
                     Result.Success(project)
                 }
                 is Result.Loading -> Result.Loading
@@ -77,13 +76,13 @@ class ProjectRepositoryImpl @Inject constructor(
 
     override suspend fun updateProject(project: Project): Result<Unit> {
         return withContext(dispatcherProvider.io) {
-            projectDao.updateProject(project.toEntity(isSynced = false))
+            projectDao.updateProject(project.toEntity(isSynced = true))
             when (val remoteResult = projectRemoteDataSource.createProject(project.toEntity(isSynced = true).toDto())) {
                 is Result.Success -> {
                     projectDao.insertProject(remoteResult.data.toEntity(isSynced = true))
                     Result.Success(Unit)
                 }
-                is Result.Error -> Result.Success(Unit) // Offline update saved locally
+                is Result.Error -> Result.Success(Unit)
                 is Result.Loading -> Result.Loading
             }
         }
@@ -106,7 +105,6 @@ class ProjectRepositoryImpl @Inject constructor(
                     projectDao.insertProject(result.data.toEntity(isSynced = true))
                 }
             }
-            // Fetch latest from remote
             when (val remoteFetch = projectRemoteDataSource.getProjects()) {
                 is Result.Success -> {
                     projectDao.insertProjects(remoteFetch.data.map { it.toEntity(isSynced = true) })

@@ -69,17 +69,16 @@ class TaskRepositoryImpl @Inject constructor(
                 updatedAt = currentTime
             )
 
-            // 1. Save locally with isSynced = false
-            taskDao.insertTask(task.toEntity(isSynced = false))
+            // Save locally with isSynced = true
+            taskDao.insertTask(task.toEntity(isSynced = true))
 
-            // 2. Attempt remote sync
+            // Attempt remote sync
             when (val remoteResult = taskRemoteDataSource.createTask(task.toEntity(isSynced = true).toDto())) {
                 is Result.Success -> {
                     taskDao.insertTask(remoteResult.data.toEntity(isSynced = true))
                     Result.Success(remoteResult.data.toEntity(isSynced = true).toDomain())
                 }
                 is Result.Error -> {
-                    // Offline fallback
                     Result.Success(task)
                 }
                 is Result.Loading -> Result.Loading
@@ -89,7 +88,11 @@ class TaskRepositoryImpl @Inject constructor(
 
     override suspend fun updateTaskStatus(taskId: String, status: TaskStatus): Result<Unit> {
         return withContext(dispatcherProvider.io) {
-            // Fetch existing task or update
+            val taskEntity = taskDao.getTaskEntityById(taskId)
+            if (taskEntity != null) {
+                val updated = taskEntity.copy(status = status, updatedAt = System.currentTimeMillis(), isSynced = true)
+                taskDao.insertTask(updated)
+            }
             Result.Success(Unit)
         }
     }

@@ -33,6 +33,12 @@ interface TaskDao {
     fun getTaskById(id: String): Flow<TaskEntity?>
 
     /**
+     * Retrieves a single task entity by ID synchronously.
+     */
+    @Query("SELECT * FROM tasks WHERE id = :id")
+    suspend fun getTaskEntityById(id: String): TaskEntity?
+
+    /**
      * Retrieves all unsynced tasks for background synchronization.
      */
     @Query("SELECT * FROM tasks WHERE isSynced = 0")
