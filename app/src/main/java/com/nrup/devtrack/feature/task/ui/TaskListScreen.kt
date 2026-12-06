@@ -61,7 +61,7 @@ import com.nrup.devtrack.feature.task.TaskListUiState
 import com.nrup.devtrack.feature.task.TaskViewModel
 
 /**
- * Task Management Screen displaying task lists, swipe-to-delete cards, status cycling, and a creation dialog.
+ * Task Management Screen displaying task lists, swipe-to-delete cards, status cycling, and a conditional FAB.
  */
 @Composable
 fun TaskListScreen(
@@ -77,12 +77,15 @@ fun TaskListScreen(
 
     Scaffold(
         floatingActionButton = {
-            FloatingActionButton(
-                onClick = { showCreateDialog = true },
-                containerColor = MaterialTheme.colorScheme.primaryContainer,
-                contentColor = MaterialTheme.colorScheme.onPrimaryContainer
-            ) {
-                Icon(imageVector = Icons.Filled.Add, contentDescription = "Create Task")
+            // Hide FAB if no projects are available
+            if (projects.isNotEmpty()) {
+                FloatingActionButton(
+                    onClick = { showCreateDialog = true },
+                    containerColor = MaterialTheme.colorScheme.primaryContainer,
+                    contentColor = MaterialTheme.colorScheme.onPrimaryContainer
+                ) {
+                    Icon(imageVector = Icons.Filled.Add, contentDescription = "Create Task")
+                }
             }
         },
         modifier = modifier.fillMaxSize()
@@ -128,7 +131,11 @@ fun TaskListScreen(
                             )
                             Spacer(modifier = Modifier.height(8.dp))
                             Text(
-                                text = "Tap the + button below to create your first task and assign it to a project.",
+                                text = if (projects.isEmpty()) {
+                                    "No projects available. Please create a project first in the Projects tab before adding tasks."
+                                } else {
+                                    "Tap the + button below to create your first task and assign it to a project."
+                                },
                                 style = MaterialTheme.typography.bodyMedium,
                                 color = MaterialTheme.colorScheme.onSurfaceVariant
                             )
