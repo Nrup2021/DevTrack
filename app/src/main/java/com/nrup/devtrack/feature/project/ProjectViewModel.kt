@@ -112,4 +112,11 @@ class ProjectViewModel @Inject constructor(
             projectRepository.deleteProject(projectId)
         }
     }
+
+    fun syncProjects(onSuccess: (String) -> Unit) {
+        viewModelScope.launch {
+            projectRepository.syncProjects()
+            onSuccess("All changes synced successfully.")
+        }
+    }
 }

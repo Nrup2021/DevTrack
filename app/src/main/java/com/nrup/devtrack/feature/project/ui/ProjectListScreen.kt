@@ -11,6 +11,7 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.material.icons.Icons
@@ -52,7 +53,7 @@ import com.nrup.devtrack.feature.project.ProjectListUiState
 import com.nrup.devtrack.feature.project.ProjectViewModel
 
 /**
- * Project Management Screen displaying project search, swipe-to-delete cards, status validation, and creation dialog.
+ * Project Management Screen displaying project search, manual sync button, swipe-to-delete cards, status validation, and creation dialog.
  */
 @Composable
 fun ProjectListScreen(
@@ -83,20 +84,38 @@ fun ProjectListScreen(
                 .padding(innerPadding)
                 .padding(16.dp)
         ) {
-            OutlinedTextField(
-                value = searchQuery,
-                onValueChange = { viewModel.setSearchQuery(it) },
-                placeholder = { Text("Search projects...") },
-                leadingIcon = { Icon(imageVector = Icons.Filled.Search, contentDescription = null) },
-                singleLine = true,
-                modifier = Modifier.fillMaxWidth()
-            )
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.SpaceBetween,
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                OutlinedTextField(
+                    value = searchQuery,
+                    onValueChange = { viewModel.setSearchQuery(it) },
+                    placeholder = { Text("Search projects...") },
+                    leadingIcon = { Icon(imageVector = Icons.Filled.Search, contentDescription = null) },
+                    singleLine = true,
+                    modifier = Modifier.weight(1f)
+                )
+                Spacer(modifier = Modifier.width(8.dp))
+                Button(
+                    onClick = {
+                        viewModel.syncProjects { msg -> validationError = msg }
+                    }
+                ) {
+                    Text("Sync Now")
+                }
+            }
             Spacer(modifier = Modifier.height(16.dp))
 
             if (validationError != null) {
                 Surface(
                     shape = MaterialTheme.shapes.medium,
-                    color = MaterialTheme.colorScheme.errorContainer,
+                    color = if (validationError!!.contains("Successfully", true) || validationError!!.contains("synced", true)) {
+                        MaterialTheme.colorScheme.tertiaryContainer
+                    } else {
+                        MaterialTheme.colorScheme.errorContainer
+                    },
                     modifier = Modifier.fillMaxWidth().padding(bottom = 12.dp)
                 ) {
                     Row(
@@ -106,12 +125,16 @@ fun ProjectListScreen(
                     ) {
                         Text(
                             text = validationError!!,
-                            color = MaterialTheme.colorScheme.onErrorContainer,
+                            color = if (validationError!!.contains("Successfully", true) || validationError!!.contains("synced", true)) {
+                                MaterialTheme.colorScheme.onTertiaryContainer
+                            } else {
+                                MaterialTheme.colorScheme.onErrorContainer
+                            },
                             style = MaterialTheme.typography.bodyMedium,
                             modifier = Modifier.weight(1f)
                         )
                         TextButton(onClick = { validationError = null }) {
-                            Text("Dismiss", color = MaterialTheme.colorScheme.onErrorContainer)
+                            Text("Dismiss")
                         }
                     }
                 }
@@ -175,13 +198,12 @@ fun ProjectListScreen(
                                         onDelete = { viewModel.deleteProject(project.id) },
                                         onStatusToggle = {
                                             if (project.status == ProjectStatus.COMPLETED) {
-                                                // Completed projects are locked
                                                 validationError = "Completed projects are locked and cannot be modified."
                                             } else {
                                                 viewModel.updateProjectStatus(
                                                     project = project,
                                                     targetStatus = ProjectStatus.COMPLETED,
-                                                    onSuccess = { validationError = null },
+                                                    onSuccess = { validationError = "Project marked as completed successfully." },
                                                     onError = { err -> validationError = err }
                                                 )
                                             }
@@ -198,12 +220,12 @@ fun ProjectListScreen(
         if (showCreateDialog) {
             CreateProjectDialog(
                 onDismiss = { showCreateDialog = false },
-                onCreate = { name, desc ->
+                onCreate = { name, desc, onErrorCallback ->
                     viewModel.createProject(
                         name = name,
                         description = desc,
                         onSuccess = { showCreateDialog = false },
-                        onError = {}
+                        onError = { err -> onErrorCallback(err) }
                     )
                 }
             )
@@ -224,7 +246,7 @@ fun SwipeableProjectItem(
     val dismissState = rememberSwipeToDismissBoxState(
         confirmValueChange = { dismissValue ->
             if (project.status == ProjectStatus.COMPLETED) {
-                false // Locked against deletion if completed
+                false
             } else if (dismissValue == SwipeToDismissBoxValue.EndToStart || dismissValue == SwipeToDismissBoxValue.StartToEnd) {
                 showDeleteConfirm = true
                 false
@@ -325,7 +347,6 @@ fun ProjectItemCard(
                     horizontalArrangement = Arrangement.spacedBy(8.dp),
                     verticalAlignment = Alignment.CenterVertically
                 ) {
-                    // Sync status indicator badge
                     Surface(
                         shape = MaterialTheme.shapes.small,
                         color = if (project.isSynced) MaterialTheme.colorScheme.tertiaryContainer else MaterialTheme.colorScheme.secondaryContainer
@@ -379,7 +400,7 @@ fun ProjectItemCard(
 @Composable
 fun CreateProjectDialog(
     onDismiss: () -> Unit,
-    onCreate: (String, String) -> Unit
+    onCreate: (String, String, (String) -> Unit) -> Unit
 ) {
     var name by remember { mutableStateOf("") }
     var description by remember { mutableStateOf("") }
@@ -396,7 +417,7 @@ fun CreateProjectDialog(
                         name = it
                         if (it.isNotBlank()) errorMessage = null
                     },
-                    label = { Text("Project Name *") },
+                    label = { Text("Project Name (Min 3 chars) *") },
                     singleLine = true,
                     isError = errorMessage != null,
                     modifier = Modifier.fillMaxWidth()
@@ -421,10 +442,10 @@ fun CreateProjectDialog(
         confirmButton = {
             Button(
                 onClick = {
-                    if (name.isBlank()) {
-                        errorMessage = "Project name cannot be empty"
+                    if (name.length < 3) {
+                        errorMessage = "Project name must be at least 3 characters"
                     } else {
-                        onCreate(name, description)
+                        onCreate(name, description) { err -> errorMessage = err }
                     }
                 }
             ) {
